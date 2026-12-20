@@ -1,0 +1,69 @@
+# TASKS.md — Lộ trình 8 Phase (Đi từng lát dọc)
+
+> **Quy tắc:** Mỗi lần chạy agent chỉ làm **1 mục con (1 lát dọc)** → chạy cổng 3 bước (`tsc` → `vitest` → `playwright`) → tick `[x]` → `/commit-and-handoff` → `/clear`.
+>
+> **Gợi ý model `beeknoee`:** Dùng `bee-tok/deepseek-v4.1-flash-1214` (0₫, tuần tự 1 terminal) cho toàn bộ Phase 0–6. Chỉ bật `deepseek/deepseek-v4.1-flash-1214` nếu chạy nhiều agent song song hoặc sửa bug nước rút.
+
+---
+
+## Phase 0 — Khởi tạo móng & Seed 12 tháng
+- [ ] `0.1` Khởi tạo workspace `server/` (Express + TS strict + Prisma + Zod + Vitest + Swagger) và `client/` (React 19 + Vite + Tailwind v4 + `shadcn/ui` + `Be Vietnam Pro` + `lucide-react`).
+- [ ] `0.2` Kiểm tra `docker compose up -d db redis`, chạy `prisma migrate dev --name init` với `server/prisma/schema.prisma`.
+- [ ] `0.3` Áp dụng `server/sql/readonly_ai_views.sql` (tạo 8 view `v_ai_*` + role `ai_readonly` + trigger chặn `UPDATE/DELETE` trên `AuditLog`).
+- [ ] `0.4` Viết `server/prisma/seed.ts` theo `server/prisma/seed-plan.md` (3 chi nhánh, 6 vai trò & ma trận quyền, ~450 HV, 15 GV, 18 lớp, 12 tháng hóa đơn/điểm danh/Lead/bảng lương, tài liệu RAG). Verify chạy `seed` lặp lại (idempotent).
+
+## Phase 1 — Xương sống Auth, RBAC động, 2FA & Audit Log
+- [ ] `1.1` Auth API: `login`, `refresh` xoay vòng `HttpOnly`, `logout` / `logout-all`, `forgot/reset password` (token hash), rate limit + khóa tạm khi sai 5 lần, `Demo Mode` 6 nút (chỉ khi `ENABLE_DEMO_LOGIN=true`).
+- [ ] `1.2` 2FA TOTP (`otplib`): setup QR, verify, disable, backup codes cho `SUPER_ADMIN` / `ACCOUNTANT`.
+- [ ] `1.3` RBAC động: CRUD vai trò/ma trận quyền, middleware `requirePermission()` + `scopeGuard()` chống IDOR.
+- [ ] `1.4` Audit Log `INSERT`-only + trang **"Trung tâm An toàn & Giám sát"** (lọc người dùng/action/ngày, xem JSON diff `before/after`, quản lý phiên đăng nhập).
+- [ ] `1.5` Layout shell 3 trải nghiệm (`PublicLayout`, `DashboardLayout` có `Ctrl+K`, `PortalMobileLayout`) + trang Login chuẩn `DESIGN.md`.
+- [ ] `1.6` Test tự động `auth.test.ts` (refresh rotation, token reuse detection, 2FA, lock account, RBAC `403`, IDOR `403`).
+
+## Phase 2 — Chi nhánh, Phòng, Thiết bị, Khóa/Lớp & Conflict Engine
+- [ ] `2.1` Chi nhánh + Sơ đồ phòng học theo tầng + lịch bảo trì phòng.
+- [ ] `2.2` Tài sản & Thiết bị theo phòng + nhật ký báo hỏng/sửa chữa + cảnh báo bảo trì.
+- [ ] `2.3` Khóa học & Đề cương buổi học (`LessonPlan`).
+- [ ] `2.4` Lớp học & **Conflict Engine 3 chiều** (phòng học, giảng viên/trợ giảng, học viên) trong `prisma.$transaction`, tự sinh `ClassSession`, thời khóa biểu trực quan tuần/tháng.
+- [ ] `2.5` Test tự động `schedule-conflict.test.ts` (test đủ cả 3 chiều trùng lịch + race condition sĩ số).
+
+## Phase 3 — CRM Tuyển sinh & Ghi danh / Bảo lưu / Chuyển lớp
+- [ ] `3.1` Landing Page công khai (`/`, `/courses`, `/branches`) + form đăng ký tư vấn/đặt lịch test (rate limit + validate SĐT VN).
+- [ ] `3.2` CRM Lead Pipeline (Kanban + Table lọc URL), gán tư vấn viên, nhật ký chăm sóc.
+- [ ] `3.3` Thi xếp lớp đầu vào công khai (`/placement-test`): làm bài có audio Listening, tự chấm, gắn vào Lead.
+- [ ] `3.4` Voucher, Học bổng & Combo liên khóa (validate hạn/lượt trong DB transaction).
+- [ ] `3.5` Hồ sơ Học viên/Phụ huynh + **Ghi danh (chống vượt sĩ số)** + **Bảo lưu/Chuyển lớp/Học bù duyệt 2 bước** + tự tính lại buổi/công nợ + Audit Log.
+- [ ] `3.6` Chăm sóc tái đăng ký (Retention list <= 30 ngày / <= 4 buổi).
+
+## Phase 4 — Học vụ & Mini-LMS (QR, Thi online, Điểm, Chứng chỉ)
+- [ ] `4.1` Điểm danh thủ công + **QR động xoay theo Redis TTL** + Nhật ký buổi học (Mobile Portal quét QR).
+- [ ] `4.2` Kho học liệu & Bài tập (upload kiểm tra magic bytes, nộp bài, chấm + nhận xét inline).
+- [ ] `4.3` Ngân hàng câu hỏi & **Thi trực tuyến** (audio, trộn đề/đáp án, **đếm giờ phía server**, log chuyển tab).
+- [ ] `4.4` Bảng điểm 4 kỹ năng theo trọng số + biểu đồ tiến bộ cá nhân + sổ liên lạc định kỳ.
+- [ ] `4.5` Xét điều kiện tốt nghiệp + xuất **Chứng chỉ PDF bằng Playwright** gắn mã QR + trang xác thực công khai **`/verify/:code`** (kèm thu hồi).
+
+## Phase 5 — Tài chính, VietQR, Nhân sự/Lương, Thông báo & Báo cáo
+- [ ] `5.1` Học phí, chia đợt trả góp (Installments), lập hóa đơn & xuất PDF biên lai gửi Email (`nodemailer`).
+- [ ] `5.2` **VietQR động + Webhook đối soát sandbox** (kèm nút giả lập thanh toán cho demo), công nợ quá hạn & duyệt hoàn tiền.
+- [ ] `5.3` Nhân sự, chấm công giờ dạy thực tế (chính/thay/trợ giảng), thưởng/phạt & chốt bảng lương tháng.
+- [ ] `5.4` Thu chi & lợi nhuận ròng theo chi nhánh / khóa học.
+- [ ] `5.5` Thông báo realtime (**Socket.IO** + Email) & hệ thống **Ticket hỗ trợ** + job cảnh báo tự động đa điều kiện.
+- [ ] `5.6` **6 Dashboard KPI theo vai trò** + xuất báo cáo **Excel (`ExcelJS`) & PDF**.
+- [ ] `5.7` Test tự động `finance.test.ts` (voucher race condition, chia đợt cộng đúng tổng, webhook idempotency).
+
+## Phase 6 — 8 Năng lực AI chạy thật (`beeknoee` + `pgvector`)
+- [ ] `6.1` AI client wrapper (timeout, retry, structured JSON validation bằng Zod, log vào `AiQueryLog`, fallback thân thiện).
+- [ ] `6.2` **Chatbot RAG** trên bảng `KnowledgeDocument` (`pgvector`) + trang quản trị tài liệu nội quy/khóa học.
+- [ ] `6.3` **Trợ lý AI Text-to-SQL** (dùng connection pool `ai_readonly`, chỉ 8 views `v_ai_*`, trả bảng + chart gợi ý) + nút bấm nhanh 8 câu hỏi mẫu.
+- [ ] `6.4` **AI Chấm nháp Writing** theo rubric 4 tiêu chí (trả JSON + gạch lỗi, giảng viên duyệt).
+- [ ] `6.5` **AI Sinh câu hỏi trắc nghiệm** lưu vào `QuestionBank` trạng thái `DRAFT`.
+- [ ] `6.6` **OCR biên lai chuyển khoản / phiếu điểm danh giấy** bằng vision model (`beeknoee`).
+- [ ] `6.7` **AI Gợi ý lộ trình đầu vào** (Placement Test → khóa/lớp có thật) + **Dropout Risk Scoring** + **Forecast doanh thu/lấp đầy**.
+
+## Phase 7 — Kiểm soát chất lượng, Bảo mật, Docker, Deploy Live & Báo cáo
+- [ ] `7.1` Chạy `/anti-ai-ui` rà toàn bộ màn hình chính ở `1280x720` và `375x812` bằng Playwright screenshots.
+- [ ] `7.2` Chạy `/security-audit` (RBAC, IDOR, SQLi, XSS, magic bytes, cookie flags, headers Helmet, rate limit, secret scan).
+- [ ] `7.3` Hoàn thiện Swagger `/api-docs` + E2E Playwright phủ kịch bản Demo 3 phút.
+- [ ] `7.4` Đóng gói full `docker-compose.yml` (profile `prod`), chạy full stack local tại `http://localhost:5173` (tùy chọn thêm Nginx + ModSecurity WAF local).
+- [ ] `7.5` Kiểm tra chạy diễn tập theo `DEMO_SCRIPT.md` trên điện thoại thật (cả bản live lẫn bản Docker local dự phòng).
+- [ ] `7.6` Cập nhật ảnh screenshot, ERD Mermaid, Sequence Diagrams, hướng dẫn cài đặt vào `README.md` và chuẩn bị slide/báo cáo nộp thầy.

@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnp.*
+
+# Environment & Secrets
+.env
+.env.local
+LOCAL_ACCOUNTS.md
+.env.*.local
+!.env.example
+
+# Build outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Uploads & generated runtime files
+uploads/
+server/uploads/
+tmp/
+*.pdf
+!docs/**/*.pdf
+
+# Playwright / Test artifacts
+playwright-report/
+test-results/
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
