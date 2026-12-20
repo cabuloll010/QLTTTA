@@ -10,6 +10,7 @@ import { healthRouter } from './modules/health/health.routes';
 import { rbacRouter } from './modules/rbac/rbac.routes';
 import { branchesRouter } from './modules/branches/branches.routes';
 import { assetsRouter } from './modules/assets/assets.routes';
+import { coursesRouter } from './modules/courses/courses.routes';
 
 export function createApp(): express.Express {
   const app = express();
@@ -31,6 +32,7 @@ export function createApp(): express.Express {
   app.use('/api/rbac', rbacRouter);
   app.use('/api/branches', branchesRouter);
   app.use('/api/assets', assetsRouter);
+  app.use('/api/courses', coursesRouter);
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
   app.use(notFoundHandler);

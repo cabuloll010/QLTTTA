@@ -23,7 +23,7 @@
 ## Phase 2 — Chi nhánh, Phòng, Thiết bị, Khóa/Lớp & Conflict Engine
 - [x] `2.1` Chi nhánh + Sơ đồ phòng học theo tầng + lịch bảo trì phòng (`RoomMaintenance`). Type-check server/client, `npm test` (46/46), Prisma migration và client build đạt; Playwright UI đăng nhập chưa chạy do Demo Login đang tắt (thiếu phiên đăng nhập kiểm thử).
 - [x] `2.2` Tài sản & Thiết bị theo phòng + nhật ký báo hỏng/sửa chữa + cảnh báo bảo trì theo `nextMaintainAt`. Type-check server/client, client build và `npm test` (52/52) đạt; Playwright UI đăng nhập chưa chạy do Demo Login đang tắt (thiếu phiên đăng nhập kiểm thử).
-- [ ] `2.3` Khóa học & Đề cương buổi học (`LessonPlan`).
+- [x] `2.3` Khóa học & Đề cương buổi học (`LessonPlan`). Catalog dùng chung toàn chuỗi (không scopeGuard); giữ quy tắc totalSessions, khóa sửa cấu trúc khi có lớp PLANNED/OPEN/ONGOING, tắt kích hoạt thay vì xóa khi đã có lớp/ghi danh. Type-check server/client, client build và `npm test` (56/56) đạt; Playwright UI đăng nhập chưa chạy do Demo Login đang tắt (thiếu phiên đăng nhập kiểm thử), giống 2.1 và 2.2.
 - [ ] `2.4` Lớp học & **Conflict Engine 3 chiều** (phòng học, giảng viên/trợ giảng, học viên) trong `prisma.$transaction`, tự sinh `ClassSession`, thời khóa biểu trực quan tuần/tháng.
 - [ ] `2.5` Test tự động `schedule-conflict.test.ts` (test đủ cả 3 chiều trùng lịch + race condition sĩ số).
 

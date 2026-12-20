@@ -8,6 +8,7 @@ import LoginPage from './features/auth/LoginPage';
 import SecurityPage from './features/security/SecurityPage';
 import BranchesPage from './features/branches/BranchesPage';
 import AssetsPage from './features/assets/AssetsPage';
+import CoursesPage from './features/courses/CoursesPage';
 
 function HomePage() {
   return (
@@ -180,6 +181,14 @@ export default function App() {
             element={
               <RequirePermission permission="asset.view">
                 <AssetsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/erp/courses"
+            element={
+              <RequirePermission permission="course.view">
+                <CoursesPage />
               </RequirePermission>
             }
           />
