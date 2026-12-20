@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, defaultLandingPath, useAuth } from './app/AuthProvider';
 import { RequireAuth, RequirePermission } from './app/RouteGuards';
 import PublicLayout from './components/layout/PublicLayout';
@@ -10,7 +10,12 @@ import BranchesPage from './features/branches/BranchesPage';
 import AssetsPage from './features/assets/AssetsPage';
 import CoursesPage from './features/courses/CoursesPage';
 import TimetablePage from './features/timetable/TimetablePage';
+import { PublicBranchesPage, PublicCoursesPage } from './features/public/PublicPages';
+import LeadForm from './features/public/LeadForm';
 
+import { usePublicRows, CourseCards, BranchCards, State } from './features/public/PublicPages';
+function PublicHomeCourses() { const data = usePublicRows<{ id: string; code: string; name: string; track: string; levelFrom: string; levelTo: string; totalSessions: number; durationMinutes: number; tuitionFee: string; description: string | null }>('/api/public/courses', 'courses'); return <State data={data} noun="khóa học"><CourseCards items={data.rows.slice(0, 6)} /></State>; }
+function PublicHomeBranches() { const data = usePublicRows<{ id: string; code: string; name: string; address: string; phone: string; email: string | null }>('/api/public/branches', 'branches'); return <State data={data} noun="chi nhánh"><BranchCards items={data.rows} /></State>; }
 function HomePage() {
   return (
     <>
@@ -33,6 +38,7 @@ function HomePage() {
             <a href="#branches" className="rounded-md border border-line bg-white px-4 py-2.5 text-sm font-medium text-ink hover:bg-slate-50">
               Xem chi nhánh
             </a>
+            <a href="#dang-ky" className="rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white">Đăng ký tư vấn</a>
           </div>
         </div>
       </section>
@@ -40,41 +46,21 @@ function HomePage() {
       <section id="courses" className="border-t border-line bg-white">
         <div className="mx-auto max-w-6xl px-4 py-12">
           <p className="text-xs font-semibold uppercase tracking-wide text-accent">Lộ trình học</p>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight">Khóa học tiêu biểu</h2>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { name: 'Giao tiếp A1 – B2', detail: 'Xây nền tảng phản xạ nghe nói cho người mới bắt đầu.' },
-              { name: 'TOEIC 550+ – 750+', detail: 'Luyện đề theo từng kỹ năng và mục tiêu đầu ra.' },
-              { name: 'IELTS Foundation – 6.5+', detail: 'Lộ trình học thuật, chấm bài và phản hồi cá nhân.' },
-              { name: 'Tiếng Anh thiếu nhi', detail: 'Lớp học tương tác dành cho học viên nhỏ tuổi.' },
-            ].map((course) => (
-              <article key={course.name} className="rounded-lg border border-line bg-white p-4">
-                <h3 className="text-sm font-semibold text-ink">{course.name}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted">{course.detail}</p>
-              </article>
-            ))}
-          </div>
+          <h2 className="mt-2 text-xl font-semibold tracking-tight">Khóa học đang tuyển sinh</h2>
+          <div className="mt-5"><PublicHomeCourses /></div>
+          <Link to="/courses" className="mt-4 inline-flex text-sm font-semibold text-brand">Xem tất cả khóa học</Link>
         </div>
       </section>
 
       <section id="branches" className="border-t border-line">
         <div className="mx-auto max-w-6xl px-4 py-12">
           <p className="text-xs font-semibold uppercase tracking-wide text-accent">Cơ sở</p>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight">3 chi nhánh tại TP.HCM</h2>
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            {[
-              ['Cơ sở 1 – Thủ Đức', '12 Võ Văn Ngân, TP. Thủ Đức'],
-              ['Cơ sở 2 – Bình Thạnh', '85 Xô Viết Nghệ Tĩnh, Bình Thạnh'],
-              ['Cơ sở 3 – Tân Phú', '210 Lũy Bán Bích, Tân Phú'],
-            ].map(([name, address]) => (
-              <article key={name} className="rounded-lg border border-line bg-white p-4">
-                <h3 className="text-sm font-semibold text-ink">{name}</h3>
-                <p className="mt-1.5 text-sm text-muted">{address}</p>
-              </article>
-            ))}
-          </div>
+          <h2 className="mt-2 text-xl font-semibold tracking-tight">Các chi nhánh đang hoạt động</h2>
+          <div className="mt-5"><PublicHomeBranches /></div>
+          <Link to="/branches" className="mt-4 inline-flex text-sm font-semibold text-brand">Xem tất cả chi nhánh</Link>
         </div>
       </section>
+      <LeadForm />
     </>
   );
 }
@@ -150,6 +136,8 @@ export default function App() {
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/courses" element={<PublicCoursesPage />} />
+          <Route path="/branches" element={<PublicBranchesPage />} />
         </Route>
         <Route path="/login" element={<LoginPage />} />
         <Route

@@ -12,6 +12,7 @@ import { branchesRouter } from './modules/branches/branches.routes';
 import { assetsRouter } from './modules/assets/assets.routes';
 import { coursesRouter } from './modules/courses/courses.routes';
 import { classesRouter } from './modules/classes/classes.routes';
+import { publicRouter } from './modules/public/public.routes';
 
 export function createApp(): express.Express {
   const app = express();
@@ -27,6 +28,7 @@ export function createApp(): express.Express {
   );
   app.use(express.json({ limit: '1mb' }));
 
+  app.use('/api/public', publicRouter);
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api', auditRouter);

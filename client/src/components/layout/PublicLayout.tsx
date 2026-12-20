@@ -13,10 +13,10 @@ export default function PublicLayout() {
             Meridian English
           </Link>
           <nav className="flex items-center gap-3" aria-label="Điều hướng công khai">
-            <Link to="/#courses" className="hidden rounded-md px-3 py-2 text-sm text-muted hover:text-ink sm:inline-block">
+            <Link to="/courses" className="hidden rounded-md px-3 py-2 text-sm text-muted hover:text-ink sm:inline-block">
               Khóa học
             </Link>
-            <Link to="/#branches" className="hidden rounded-md px-3 py-2 text-sm text-muted hover:text-ink sm:inline-block">
+            <Link to="/branches" className="hidden rounded-md px-3 py-2 text-sm text-muted hover:text-ink sm:inline-block">
               Chi nhánh
             </Link>
             {status === 'authenticated' && user ? (
