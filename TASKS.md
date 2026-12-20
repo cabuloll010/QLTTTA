@@ -21,7 +21,7 @@
 - [x] `1.6` Test tự động `auth.test.ts` (refresh rotation, token reuse detection, 2FA, lock account, RBAC `403`, IDOR `403`).
 
 ## Phase 2 — Chi nhánh, Phòng, Thiết bị, Khóa/Lớp & Conflict Engine
-- [ ] `2.1` Chi nhánh + Sơ đồ phòng học theo tầng + lịch bảo trì phòng.
+- [x] `2.1` Chi nhánh + Sơ đồ phòng học theo tầng + lịch bảo trì phòng (`RoomMaintenance`). Type-check server/client, `npm test` (46/46), Prisma migration và client build đạt; Playwright UI đăng nhập chưa chạy do Demo Login đang tắt (thiếu phiên đăng nhập kiểm thử).
 - [ ] `2.2` Tài sản & Thiết bị theo phòng + nhật ký báo hỏng/sửa chữa + cảnh báo bảo trì.
 - [ ] `2.3` Khóa học & Đề cương buổi học (`LessonPlan`).
 - [ ] `2.4` Lớp học & **Conflict Engine 3 chiều** (phòng học, giảng viên/trợ giảng, học viên) trong `prisma.$transaction`, tự sinh `ClassSession`, thời khóa biểu trực quan tuần/tháng.

@@ -6,6 +6,7 @@ import DashboardLayout from './components/layout/DashboardLayout';
 import PortalMobileLayout from './components/layout/PortalMobileLayout';
 import LoginPage from './features/auth/LoginPage';
 import SecurityPage from './features/security/SecurityPage';
+import BranchesPage from './features/branches/BranchesPage';
 
 function HomePage() {
   return (
@@ -165,7 +166,16 @@ export default function App() {
             }
           />
           <Route path="/crm" element={<PlaceholderPage title="CRM Tuyển sinh" description="Phễu tư vấn, lịch hẹn test và chăm sóc học viên." />} />
+          <Route
+            path="/erp/branches"
+            element={
+              <RequirePermission permission="branch.view">
+                <BranchesPage />
+              </RequirePermission>
+            }
+          />
           <Route path="/erp" element={<PlaceholderPage title="Vận hành" description="Lớp học, phòng học, thiết bị và lịch dạy." />} />
+
           <Route path="/finance" element={<PlaceholderPage title="Tài chính" description="Học phí, hóa đơn, thu chi và bảng lương." />} />
         </Route>
         <Route
