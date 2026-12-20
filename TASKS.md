@@ -29,7 +29,7 @@
 
 ## Phase 3 — CRM Tuyển sinh & Ghi danh / Bảo lưu / Chuyển lớp
 - [x] `3.1` Landing Page công khai (`/`, `/courses`, `/branches`) + form đăng ký tư vấn/đặt lịch test (rate limit + validate SĐT VN). API/UI hoàn tất; type-check server/client, client build, Playwright desktop/mobile đạt; full API test 80/80 đạt trên DB `meridian_erp_e2e`.
-- [ ] `3.2` CRM Lead Pipeline (Kanban + Table lọc URL), gán tư vấn viên, nhật ký chăm sóc.
+- [x] `3.2` CRM Lead Pipeline (Kanban + Table lọc URL), gán tư vấn viên, nhật ký chăm sóc. Dùng quyền `crm.view`, `crm.update`, `crm.assign` có sẵn trong seed; type-check server/client, test API 86/86, client build và Playwright desktop/mobile đạt.
 - [ ] `3.3` Thi xếp lớp đầu vào công khai (`/placement-test`): làm bài có audio Listening, tự chấm, gắn vào Lead.
 - [ ] `3.4` Voucher, Học bổng & Combo liên khóa (validate hạn/lượt trong DB transaction).
 - [ ] `3.5` Hồ sơ Học viên/Phụ huynh + **Ghi danh (chống vượt sĩ số)** + **Bảo lưu/Chuyển lớp/Học bù duyệt 2 bước** + tự tính lại buổi/công nợ + Audit Log.

@@ -10,6 +10,7 @@ import BranchesPage from './features/branches/BranchesPage';
 import AssetsPage from './features/assets/AssetsPage';
 import CoursesPage from './features/courses/CoursesPage';
 import TimetablePage from './features/timetable/TimetablePage';
+import LeadPipelinePage from './features/crm/LeadPipelinePage';
 import { PublicBranchesPage, PublicCoursesPage } from './features/public/PublicPages';
 import LeadForm from './features/public/LeadForm';
 
@@ -156,7 +157,14 @@ export default function App() {
               </RequirePermission>
             }
           />
-          <Route path="/crm" element={<PlaceholderPage title="CRM Tuyển sinh" description="Phễu tư vấn, lịch hẹn test và chăm sóc học viên." />} />
+          <Route
+            path="/crm"
+            element={
+              <RequirePermission permission="crm.view">
+                <LeadPipelinePage />
+              </RequirePermission>
+            }
+          />
           <Route
             path="/erp/branches"
             element={
