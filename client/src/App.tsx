@@ -9,6 +9,7 @@ import SecurityPage from './features/security/SecurityPage';
 import BranchesPage from './features/branches/BranchesPage';
 import AssetsPage from './features/assets/AssetsPage';
 import CoursesPage from './features/courses/CoursesPage';
+import TimetablePage from './features/timetable/TimetablePage';
 
 function HomePage() {
   return (
@@ -189,6 +190,14 @@ export default function App() {
             element={
               <RequirePermission permission="course.view">
                 <CoursesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/erp/timetable"
+            element={
+              <RequirePermission permission="class.view">
+                <TimetablePage />
               </RequirePermission>
             }
           />
