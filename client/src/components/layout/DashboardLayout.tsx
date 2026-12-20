@@ -1,0 +1,301 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Command, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, X } from 'lucide-react';
+import { useAuth, type AuthUser } from '../../app/AuthProvider';
+
+export interface DashboardNavItem {
+  to: string;
+  label: string;
+  description: string;
+  icon: typeof LayoutDashboard;
+  requiredPermission: string;
+}
+
+const NAV_ITEMS: DashboardNavItem[] = [
+  { to: '/admin', label: 'Tổng quan', description: 'Bảng điều khiển theo vai trò', icon: LayoutDashboard, requiredPermission: '' },
+  { to: '/admin/security', label: 'An toàn & Giám sát', description: 'Nhật ký kiểm toán và quản lý phiên', icon: ShieldCheck, requiredPermission: 'audit.view' },
+];
+
+export function navItemsForUser(user: AuthUser): DashboardNavItem[] {
+  return NAV_ITEMS.filter((item) => !item.requiredPermission || user.permissions.includes(item.requiredPermission));
+}
+
+function initials(name: string): string {
+  return name.trim().split(/\s+/).slice(-2).map((part) => part[0] ?? '').join('').toLocaleUpperCase('vi-VN');
+}
+
+export function roleLabel(roles: string[]): string {
+  const labels: Record<string, string> = {
+    SUPER_ADMIN: 'Quản trị viên',
+    BRANCH_MANAGER: 'Quản lý chi nhánh',
+    COUNSELOR: 'Tư vấn viên',
+    ACCOUNTANT: 'Kế toán',
+    TEACHER: 'Giảng viên',
+    STUDENT: 'Học viên',
+  };
+  return roles.map((role) => labels[role] ?? role).join(', ');
+}
+
+function useCommandPaletteOpen(): [boolean, (value: boolean) => void] {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setOpen((current) => !current);
+      }
+      if (event.key === 'Escape') setOpen(false);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+  return [open, setOpen];
+}
+
+function CommandPalette({
+  open,
+  onClose,
+  items,
+  onLogout,
+}: {
+  open: boolean;
+  onClose: () => void;
+  items: DashboardNavItem[];
+  onLogout: () => void;
+}) {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setQuery('');
+    setActiveIndex(0);
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 0);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  const filtered = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase('vi-VN');
+    return items.filter((item) => `${item.label} ${item.description}`.toLocaleLowerCase('vi-VN').includes(term));
+  }, [items, query]);
+
+  if (!open) return null;
+
+  function run(index: number, action: () => void) {
+    if (index < 0 || index > filtered.length) return;
+    action();
+    onClose();
+  }
+
+  function onKeyDown(event: React.KeyboardEvent) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveIndex((index) => Math.min(filtered.length, index + 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveIndex((index) => Math.max(0, index - 1));
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (activeIndex < filtered.length) {
+        const item = filtered[activeIndex];
+        run(activeIndex, () => navigate(item.to));
+      } else {
+        run(activeIndex, onLogout);
+      }
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/30 px-4 pt-[12vh]" role="presentation" onMouseDown={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Bảng lệnh nhanh"
+        className="w-full max-w-lg overflow-hidden rounded-lg border border-line bg-white shadow-md"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-center gap-2 border-b border-line px-3.5 py-3">
+          <Search size={16} strokeWidth={1.75} className="text-muted" />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActiveIndex(0);
+            }}
+            onKeyDown={onKeyDown}
+            placeholder="Tìm trang hoặc hành động…"
+            aria-label="Tìm kiếm lệnh"
+            className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-slate-400"
+          />
+          <button onClick={onClose} aria-label="Đóng bảng lệnh" className="rounded-md p-1 text-muted hover:bg-slate-50">
+            <X size={16} strokeWidth={1.75} />
+          </button>
+        </div>
+        <div className="max-h-80 overflow-auto p-2">
+          {filtered.length === 0 ? (
+            <div className="px-3 py-8 text-center text-sm text-muted">Không tìm thấy trang phù hợp.</div>
+          ) : (
+            filtered.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.to}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => run(index, () => navigate(item.to))}
+                  className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left ${activeIndex === index ? 'bg-slate-50' : ''}`}
+                >
+                  <Icon size={17} strokeWidth={1.75} className="shrink-0 text-muted" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-ink">{item.label}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{item.description}</span>
+                  </span>
+                </button>
+              );
+            })
+          )}
+          <button
+            onMouseEnter={() => setActiveIndex(filtered.length)}
+            onClick={() => run(filtered.length, onLogout)}
+            className={`mt-1 flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left ${activeIndex === filtered.length ? 'bg-slate-50' : ''}`}
+          >
+            <LogOut size={17} strokeWidth={1.75} className="shrink-0 text-muted" />
+            <span className="text-sm font-medium text-ink">Đăng xuất</span>
+          </button>
+        </div>
+        <div className="flex items-center justify-between border-t border-line px-3.5 py-2 text-[11px] text-muted">
+          <span>Dùng ↑ ↓ để chọn, Enter để mở</span>
+          <span className="inline-flex items-center gap-1 rounded-md border border-line px-1.5 py-0.5 font-mono text-[10px]">Esc</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function DashboardLayout() {
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useCommandPaletteOpen();
+
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [location.pathname]);
+
+  if (!user) return null;
+  const items = navItemsForUser(user);
+  const activeTitle = [...items].sort((a, b) => b.to.length - a.to.length).find((item) => location.pathname.startsWith(item.to))?.label ?? 'Meridian';
+
+  async function handleLogout() {
+    await logout();
+    navigate('/login', { replace: true });
+  }
+
+  const sidebar = (
+    <div className="flex h-full flex-col">
+      <div className="flex h-16 items-center gap-2 border-b border-line px-5">
+        <span className="text-[15px] font-semibold tracking-tight text-brand">Meridian English</span>
+      </div>
+      <nav className="flex-1 space-y-1 p-3" aria-label="Điều hướng quản trị">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/admin'}
+              className={({ isActive }) =>
+                `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium ${
+                  isActive ? 'bg-slate-100 text-brand' : 'text-muted hover:bg-slate-50 hover:text-ink'
+                }`
+              }
+            >
+              <Icon size={17} strokeWidth={1.75} />
+              {item.label}
+            </NavLink>
+          );
+        })}
+      </nav>
+      <div className="border-t border-line p-3">
+        <div className="flex items-center gap-2.5 rounded-md px-2 py-1.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">
+            {initials(user.fullName)}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[13px] font-medium text-ink">{user.fullName}</span>
+            <span className="block truncate text-[11px] text-muted">{roleLabel(user.roles)}</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-line bg-white lg:block">{sidebar}</aside>
+
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden" role="presentation">
+          <div className="absolute inset-0 bg-slate-900/30" onClick={() => setMobileNavOpen(false)} />
+          <aside className="relative h-full w-60 border-r border-line bg-white shadow-md">
+            <button
+              onClick={() => setMobileNavOpen(false)}
+              aria-label="Đóng menu"
+              className="absolute right-2 top-4 rounded-md p-1.5 text-muted hover:bg-slate-50"
+            >
+              <X size={18} strokeWidth={1.75} />
+            </button>
+            {sidebar}
+          </aside>
+        </div>
+      )}
+
+      <div className="lg:pl-60">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-white px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Mở menu"
+              className="rounded-md border border-line p-2 text-muted lg:hidden"
+            >
+              <Menu size={18} strokeWidth={1.75} />
+            </button>
+            <span className="text-sm font-semibold text-ink">{activeTitle}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPaletteOpen(true)}
+              className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-xs text-muted hover:bg-slate-50"
+              aria-label="Mở bảng lệnh nhanh Ctrl K"
+            >
+              <Command size={14} strokeWidth={1.75} />
+              <span className="hidden sm:inline">Tìm nhanh</span>
+              <kbd className="rounded border border-line bg-slate-50 px-1.5 py-0.5 font-mono text-[10px]">Ctrl K</kbd>
+            </button>
+            <button
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-xs font-medium text-muted hover:bg-slate-50"
+              aria-label="Đăng xuất"
+            >
+              <LogOut size={14} strokeWidth={1.75} />
+              <span className="hidden sm:inline">Đăng xuất</span>
+            </button>
+          </div>
+        </header>
+        <div className="p-4 sm:p-6">
+          <Outlet />
+        </div>
+      </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        items={items}
+        onLogout={() => void handleLogout()}
+      />
+    </div>
+  );
+}

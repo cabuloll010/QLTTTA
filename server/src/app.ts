@@ -4,7 +4,10 @@ import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env';
 import { swaggerSpec } from './config/swagger';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
+import { authRouter } from './modules/auth/auth.routes';
+import { auditRouter } from './modules/audit/audit.routes';
 import { healthRouter } from './modules/health/health.routes';
+import { rbacRouter } from './modules/rbac/rbac.routes';
 
 export function createApp(): express.Express {
   const app = express();
@@ -21,6 +24,9 @@ export function createApp(): express.Express {
   app.use(express.json({ limit: '1mb' }));
 
   app.use('/api/health', healthRouter);
+  app.use('/api/auth', authRouter);
+  app.use('/api', auditRouter);
+  app.use('/api/rbac', rbacRouter);
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
   app.use(notFoundHandler);

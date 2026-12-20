@@ -14,11 +14,11 @@
 
 ## Phase 1 — Xương sống Auth, RBAC động, 2FA & Audit Log
 - [ ] `1.1` Auth API: `login`, `refresh` xoay vòng `HttpOnly`, `logout` / `logout-all`, `forgot/reset password` (token hash), rate limit + khóa tạm khi sai 5 lần, `Demo Mode` 6 nút (chỉ khi `ENABLE_DEMO_LOGIN=true`).
-- [ ] `1.2` 2FA TOTP (`otplib`): setup QR, verify, disable, backup codes cho `SUPER_ADMIN` / `ACCOUNTANT`.
-- [ ] `1.3` RBAC động: CRUD vai trò/ma trận quyền, middleware `requirePermission()` + `scopeGuard()` chống IDOR.
-- [ ] `1.4` Audit Log `INSERT`-only + trang **"Trung tâm An toàn & Giám sát"** (lọc người dùng/action/ngày, xem JSON diff `before/after`, quản lý phiên đăng nhập).
-- [ ] `1.5` Layout shell 3 trải nghiệm (`PublicLayout`, `DashboardLayout` có `Ctrl+K`, `PortalMobileLayout`) + trang Login chuẩn `DESIGN.md`.
-- [ ] `1.6` Test tự động `auth.test.ts` (refresh rotation, token reuse detection, 2FA, lock account, RBAC `403`, IDOR `403`).
+- [x] `1.2` 2FA TOTP (`otplib`): API setup/verify/disable, backup codes hash bcrypt, challenge đăng nhập 2FA cho mọi tài khoản; UI quản lý 2FA chưa làm.
+- [x] `1.3` RBAC động: API CRUD vai trò/ma trận quyền, middleware `requirePermission()` + `scopeGuard()` chống IDOR; UI quản trị RBAC chưa làm.
+- [x] `1.4` Audit Log `INSERT`-only + trang **"Trung tâm An toàn & Giám sát"** (lọc người dùng/action/ngày, xem JSON diff `before/after`, quản lý phiên đăng nhập).
+- [x] `1.5` Layout shell 3 trải nghiệm (`PublicLayout`, `DashboardLayout` có `Ctrl+K`, `PortalMobileLayout`) + trang Login chuẩn `DESIGN.md`.
+- [x] `1.6` Test tự động `auth.test.ts` (refresh rotation, token reuse detection, 2FA, lock account, RBAC `403`, IDOR `403`).
 
 ## Phase 2 — Chi nhánh, Phòng, Thiết bị, Khóa/Lớp & Conflict Engine
 - [ ] `2.1` Chi nhánh + Sơ đồ phòng học theo tầng + lịch bảo trì phòng.
