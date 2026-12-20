@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Building2, Command, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, X } from 'lucide-react';
+import { Building2, Command, HardDrive, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, X } from 'lucide-react';
 import { useAuth, type AuthUser } from '../../app/AuthProvider';
 
 export interface DashboardNavItem {
@@ -15,6 +15,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/admin', label: 'Tổng quan', description: 'Bảng điều khiển theo vai trò', icon: LayoutDashboard, requiredPermission: '' },
   { to: '/admin/security', label: 'An toàn & Giám sát', description: 'Nhật ký kiểm toán và quản lý phiên', icon: ShieldCheck, requiredPermission: 'audit.view' },
   { to: '/erp/branches', label: 'Chi nhánh & Phòng học', description: 'Cơ sở, sơ đồ phòng theo tầng và lịch bảo trì', icon: Building2, requiredPermission: 'branch.view' },
+  { to: '/erp/assets', label: 'Tài sản & Thiết bị', description: 'Thiết bị theo phòng, báo hỏng và hạn bảo trì', icon: HardDrive, requiredPermission: 'asset.view' },
 ];
 
 export function navItemsForUser(user: AuthUser): DashboardNavItem[] {
