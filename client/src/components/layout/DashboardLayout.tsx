@@ -22,6 +22,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/erp/vouchers', label: 'Voucher & Học bổng', description: 'Mã giảm giá, học bổng và combo liên khóa', icon: BadgePercent, requiredPermission: 'finance.invoice_manage' },
   { to: '/erp/students', label: 'Học viên & Ghi danh', description: 'Hồ sơ học viên, phụ huynh, lớp học và yêu cầu duyệt', icon: GraduationCap, requiredPermission: 'enrollment.view' },
   { to: '/erp/retention', label: 'Tái đăng ký', description: 'Danh sách học viên cần chăm sóc cuối khóa', icon: Phone, requiredPermission: 'crm.view' },
+  { to: '/erp/attendance', label: 'Điểm danh lớp', description: 'Điểm danh thủ công và mở QR cho lớp phụ trách', icon: CalendarDays, requiredPermission: 'attendance.manage' },
 ];
 
 export function navItemsForUser(user: AuthUser): DashboardNavItem[] {
