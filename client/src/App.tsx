@@ -11,6 +11,7 @@ import AssetsPage from './features/assets/AssetsPage';
 import CoursesPage from './features/courses/CoursesPage';
 import TimetablePage from './features/timetable/TimetablePage';
 import LeadPipelinePage from './features/crm/LeadPipelinePage';
+import VouchersPage from './features/vouchers/VouchersPage';
 import { PublicBranchesPage, PublicCoursesPage } from './features/public/PublicPages';
 import LeadForm from './features/public/LeadForm';
 import PlacementTestPage from './features/public/PlacementTestPage';
@@ -199,6 +200,14 @@ export default function App() {
             element={
               <RequirePermission permission="class.view">
                 <TimetablePage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/erp/vouchers"
+            element={
+              <RequirePermission permission="finance.invoice_manage">
+                <VouchersPage />
               </RequirePermission>
             }
           />
