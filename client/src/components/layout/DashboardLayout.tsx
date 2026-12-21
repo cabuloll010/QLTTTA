@@ -25,6 +25,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/erp/attendance', label: 'Điểm danh lớp', description: 'Điểm danh thủ công và mở QR cho lớp phụ trách', icon: CalendarDays, requiredPermission: 'attendance.manage' },
   { to: '/erp/lms', label: 'Học liệu & Bài tập', description: 'Kho học liệu theo buổi, giao bài, nộp bài và chấm nhận xét', icon: Library, requiredPermission: 'lms.view' },
   { to: '/erp/exams', label: 'Ngân hàng & Thi online', description: 'Tạo ngân hàng câu hỏi và tổ chức thi trực tuyến', icon: ClipboardList, requiredPermission: 'lms.view' },
+  { to: '/erp/grades', label: 'Bảng điểm & đánh giá', description: 'Điểm bốn kỹ năng, tiến bộ và sổ liên lạc', icon: ClipboardList, requiredPermission: 'lms.view' },
 ];
 
 export function navItemsForUser(user: AuthUser): DashboardNavItem[] {

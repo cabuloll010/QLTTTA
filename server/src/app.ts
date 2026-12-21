@@ -20,6 +20,7 @@ import { enrollmentsRouter } from './modules/enrollments/enrollments.routes';
 import { retentionRouter } from './modules/enrollments/retention';
 import { attendanceRouter } from './modules/attendance/attendance.routes';
 import { lmsRouter } from './modules/lms/lms.routes';
+import { gradesRouter } from './modules/grades/grades.routes';
 
 export function createApp(): express.Express {
   const app = express();
@@ -51,6 +52,7 @@ export function createApp(): express.Express {
   app.use('/api', retentionRouter);
   app.use('/api/attendance', attendanceRouter);
   app.use('/api/lms', lmsRouter);
+  app.use('/api/lms/grades', gradesRouter);
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
   app.use(notFoundHandler);

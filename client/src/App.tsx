@@ -18,6 +18,7 @@ import TeacherAttendancePage from './features/attendance/TeacherAttendancePage';
 import PortalAttendancePage from './features/attendance/PortalAttendancePage';
 import LmsPage from './features/attendance/LmsPage';
 import ExamsPage from './features/attendance/ExamsPage';
+import GradebookPage from './features/grades/GradebookPage';
 import { PublicBranchesPage, PublicCoursesPage } from './features/public/PublicPages';
 import LeadForm from './features/public/LeadForm';
 import PlacementTestPage from './features/public/PlacementTestPage';
@@ -221,6 +222,7 @@ export default function App() {
           <Route path="/erp/attendance" element={<RequirePermission permission="attendance.manage"><TeacherAttendancePage /></RequirePermission>} />
           <Route path="/erp/lms" element={<RequirePermission permission="lms.view"><LmsPage /></RequirePermission>} />
           <Route path="/erp/exams" element={<RequirePermission permission="lms.view"><ExamsPage /></RequirePermission>} />
+          <Route path="/erp/grades" element={<RequirePermission permission="lms.view"><GradebookPage /></RequirePermission>} />
           <Route
             path="/erp/students"
             element={
@@ -245,6 +247,7 @@ export default function App() {
           <Route path="/portal/attendance" element={<RequirePermission permission="attendance.checkin"><PortalAttendancePage /></RequirePermission>} />
           <Route path="/portal/lms" element={<RequirePermission permission="lms.view"><LmsPage /></RequirePermission>} />
           <Route path="/portal/exams" element={<RequirePermission permission="lms.view"><ExamsPage /></RequirePermission>} />
+          <Route path="/portal/grades" element={<RequirePermission permission="lms.view"><GradebookPage /></RequirePermission>} />
           <Route path="/portal/profile" element={<PortalPlaceholder title="Cá nhân" description="Thông tin tài khoản và bảo mật của bạn." />} />
         </Route>
         <Route path="/dashboard" element={<RequireAuth><AuthenticatedIndex /></RequireAuth>} />

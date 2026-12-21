@@ -748,6 +748,7 @@ model Enrollment {
   attendances Attendance[]
   submissions Submission[]
   grades      Grade[]
+  communications Communication[]
   certificate Certificate?
   invoices    Invoice[]
 
@@ -956,6 +957,22 @@ model Grade {
   enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
 
   @@index([enrollmentId, assessment])
+}
+
+model Communication {
+  id           String   @id @default(uuid()) @db.Uuid
+  enrollmentId String   @db.Uuid
+  period       String
+  summary      String
+  status       String   @default("SENT")
+  sentAt       DateTime @default(now())
+  readAt       DateTime?
+  createdAt    DateTime @default(now())
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@index([enrollmentId, createdAt])
+  @@index([status])
 }
 
 model Certificate {

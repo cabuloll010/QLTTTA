@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarDays, ClipboardList, Home, QrCode, UserRound } from 'lucide-react';
+import { BookOpen, CalendarDays, ClipboardList, Home, QrCode, UserRound, ChartNoAxesCombined } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
 import { roleLabel } from './DashboardLayout';
 
@@ -9,6 +9,7 @@ const PORTAL_NAV = [
   { to: '/portal/attendance', label: 'Điểm danh', icon: QrCode, end: false },
   { to: '/portal/lms', label: 'Học liệu', icon: BookOpen, end: false },
   { to: '/portal/exams', label: 'Thi online', icon: ClipboardList, end: false },
+  { to: '/portal/grades', label: 'Bảng điểm', icon: ChartNoAxesCombined, end: false },
   { to: '/portal/profile', label: 'Cá nhân', icon: UserRound, end: false },
 ];
 
