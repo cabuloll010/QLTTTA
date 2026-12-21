@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Award, BadgePercent, Wallet, Banknote, BarChart3, BookOpen, Building2, CalendarDays, Command, GraduationCap, HardDrive, LayoutDashboard, Library, LogOut, Phone, Menu, Search, ShieldCheck, UsersRound, ClipboardList, X } from 'lucide-react';
+import { Award, BadgePercent, Wallet, Banknote, BarChart3, BookOpen, Bell, Building2, CalendarDays, Command, GraduationCap, HardDrive, LayoutDashboard, Library, LogOut, Phone, Menu, Search, ShieldCheck, UsersRound, ClipboardList, X } from 'lucide-react';
 import { useAuth, type AuthUser } from '../../app/AuthProvider';
+import { apiFetch } from '../../lib/api';
 
 export interface DashboardNavItem {
   to: string;
@@ -22,6 +24,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/erp/timetable', label: 'Thời khóa biểu', description: 'Lịch buổi học theo tuần, tháng và lịch bảo trì phòng', icon: CalendarDays, requiredPermission: 'class.view' },
   { to: '/finance', label: 'Học phí & Hóa đơn', description: 'Công nợ, trả góp, PDF hóa đơn và biên nhận email', icon: Wallet, requiredPermission: 'finance.view' },
   { to: '/finance/profitability', label: 'Thu chi & Lợi nhuận', description: 'Doanh thu thực thu, công nợ, chi phí và lợi nhuận theo chi nhánh/khóa học', icon: BarChart3, requiredPermission: 'finance.view' },
+  { to: '/support', label: 'Hỗ trợ & Thông báo', description: 'Ticket hỗ trợ, phản hồi và thông báo realtime', icon: Bell, requiredPermission: '', anyPermissions: ['ticket.view', 'ticket.create', 'ticket.resolve', 'notification.view'] },
   { to: '/erp/payroll', label: 'Công dạy & Bảng lương', description: 'Chấm công giờ dạy, thưởng/phạt và chốt lương tháng', icon: Banknote, requiredPermission: '', anyPermissions: ['payroll.manage', 'payroll.approve', 'payroll.view_own'] },
   { to: '/erp/vouchers', label: 'Voucher & Học bổng', description: 'Mã giảm giá, học bổng và combo liên khóa', icon: BadgePercent, requiredPermission: 'finance.invoice_manage' },
   { to: '/erp/students', label: 'Học viên & Ghi danh', description: 'Hồ sơ học viên, phụ huynh, lớp học và yêu cầu duyệt', icon: GraduationCap, requiredPermission: 'enrollment.view' },
@@ -197,6 +200,7 @@ export default function DashboardLayout() {
   const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useCommandPaletteOpen();
+  const notifications = useQuery({ queryKey: ['notifications', 'header'], queryFn: () => apiFetch<{ rows: Array<{ id: string; title: string; body: string; isRead: boolean; createdAt: string }>; unreadCount: number }>('/api/notifications?limit=8'), enabled: Boolean(user?.permissions.includes('notification.view')), refetchInterval: user?.permissions.includes('notification.view') ? 60000 : false });
 
   useEffect(() => {
     setMobileNavOpen(false);
@@ -292,6 +296,7 @@ export default function DashboardLayout() {
               <span className="hidden sm:inline">Tìm nhanh</span>
               <kbd className="rounded border border-line bg-slate-50 px-1.5 py-0.5 font-mono text-[10px]">Ctrl K</kbd>
             </button>
+            {user.permissions.includes('notification.view') && <Link to="/support" aria-label={`Thông báo, ${notifications.data?.data.unreadCount ?? 0} chưa đọc`} className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-line text-muted hover:bg-slate-50"><Bell size={15} strokeWidth={1.75}/>{Boolean(notifications.data?.data.unreadCount) && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[9px] font-semibold text-white">{notifications.data?.data.unreadCount}</span>}</Link>}
             <button
               onClick={() => void handleLogout()}
               className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-xs font-medium text-muted hover:bg-slate-50"

@@ -2,6 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { prisma } from '../../config/prisma';
+import { emitToUser } from '../../config/socket';
 import { env } from '../../config/env';
 import type { AuthContext } from '../../middlewares/auth';
 import { AppError } from '../../utils/apiResponse';
@@ -80,17 +81,17 @@ function verifySignature(raw: string, signature: string | undefined): boolean {
 function invoiceStatus(paid: Prisma.Decimal, total: Prisma.Decimal) { return paid.gte(total) ? 'PAID' : paid.gt(0) ? 'PARTIAL' : 'UNPAID'; }
 
 async function settlePayment(input: WebhookInput, req: Request, actorId: string | null, raw: unknown) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({ where: { refCode: input.refCode }, select: { id: true, invoiceId: true, installmentId: true, amount: true, status: true, invoice: { select: { branchId: true, totalAmount: true, paidAmount: true, status: true } }, installment: { select: { id: true, amount: true, paidAmount: true, status: true } } } });
     if (!payment) throw new AppError(404, 'PAYMENT_NOT_FOUND', 'Không tìm thấy giao dịch theo mã tham chiếu');
     if (!payment.amount.equals(new Prisma.Decimal(input.amount))) throw new AppError(409, 'PAYMENT_AMOUNT_MISMATCH', 'Số tiền đối soát không khớp giao dịch đang chờ');
-    if (payment.status === 'PAID') return { paymentId: payment.id, refCode: input.refCode, status: 'PAID', duplicate: true };
+    if (payment.status === 'PAID') return { paymentId: payment.id, invoiceId: payment.invoiceId, refCode: input.refCode, status: 'PAID', duplicate: true, invoiceStatus: payment.invoice.status, paidAmount: payment.invoice.paidAmount.toString(), installmentStatus: null, studentUserId: null };
     if (payment.status !== 'PENDING') throw new AppError(409, 'PAYMENT_NOT_PENDING', 'Giao dịch không còn ở trạng thái chờ đối soát');
     const now = input.paidAt ? new Date(input.paidAt) : new Date();
     const claimed = await tx.payment.updateMany({ where: { id: payment.id, status: 'PENDING' }, data: { status: 'PAID', paidAt: now, webhookRaw: raw as Prisma.InputJsonValue } });
     if (claimed.count !== 1) {
       const latest = await tx.payment.findUniqueOrThrow({ where: { id: payment.id }, select: { status: true } });
-      if (latest.status === 'PAID') return { paymentId: payment.id, refCode: input.refCode, status: 'PAID', duplicate: true };
+      if (latest.status === 'PAID') return { paymentId: payment.id, invoiceId: payment.invoiceId, refCode: input.refCode, status: 'PAID', duplicate: true, invoiceStatus: payment.invoice.status, paidAmount: payment.invoice.paidAmount.toString(), installmentStatus: null, studentUserId: null };
       throw new AppError(409, 'PAYMENT_NOT_PENDING', 'Giao dịch không còn ở trạng thái chờ đối soát');
     }
     const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: payment.invoiceId }, select: { id: true, totalAmount: true, paidAmount: true, installments: { select: { id: true, paidAmount: true } } } });
@@ -107,8 +108,11 @@ async function settlePayment(input: WebhookInput, req: Request, actorId: string 
     await tx.invoice.update({ where: { id: invoice.id }, data: { paidAmount: newPaid, status } });
     if (actorId) await auditInTx(tx, actorId, 'VIETQR_PAYMENT_SETTLED', 'Payment', payment.id, { status: payment.status }, { status: 'PAID', refCode: input.refCode, amount: payment.amount.toString(), invoiceId: payment.invoiceId, invoiceStatus: status }, metaFromRequest(req));
     else await tx.auditLog.create({ data: { action: 'VIETQR_WEBHOOK_SETTLED', entity: 'Payment', entityId: payment.id, afterJson: { status: 'PAID', refCode: input.refCode, amount: payment.amount.toString(), invoiceId: payment.invoiceId, invoiceStatus: status }, ipAddress: req.ip ?? null, userAgent: req.get('user-agent') ?? null } });
-    return { paymentId: payment.id, refCode: input.refCode, status: 'PAID', duplicate: false, invoiceStatus: status, paidAmount: newPaid.toString(), installmentStatus: updatedInstallment?.status ?? null };
+    const studentUserId = await tx.invoice.findUnique({ where: { id: payment.invoiceId }, select: { enrollment: { select: { student: { select: { userId: true } } } } } });
+    return { paymentId: payment.id, invoiceId: payment.invoiceId, refCode: input.refCode, status: 'PAID', duplicate: false, invoiceStatus: status, paidAmount: newPaid.toString(), installmentStatus: updatedInstallment?.status ?? null, studentUserId: studentUserId?.enrollment.student.userId ?? null };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  if (!result.duplicate && result.studentUserId) emitToUser(result.studentUserId, 'payment:settled', { invoiceId: result.invoiceId, refCode: result.refCode, invoiceStatus: result.invoiceStatus });
+  return result;
 }
 
 export async function receiveVietQrWebhook(input: WebhookInput, req: Request, signature: string | undefined) {

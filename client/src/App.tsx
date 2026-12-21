@@ -22,6 +22,7 @@ import GradebookPage from './features/grades/GradebookPage';
 import CertificatesPage from './features/certificates/CertificatesPage';
 import FinancePage from './features/finance/FinancePage';
 import ProfitabilityPage from './features/finance/ProfitabilityPage';
+import SupportPage from './features/support/SupportPage';
 import PayrollPage from './features/payroll/PayrollPage';
 import { RequireAnyPermission } from './app/RouteGuards';
 import VerifyPage from './features/certificates/VerifyPage';
@@ -134,6 +135,7 @@ function PortalIndex() {
         <p className="mt-1 text-sm text-muted">Khu vực dành cho học viên và giảng viên trên thiết bị di động.</p>
       </section>
       <PortalPlaceholder title="Buổi học hôm nay" description="Thẻ buổi học và nút điểm danh QR sẽ được nối ở lát dọc Học vụ." />
+      {user.permissions.includes('ticket.view') && <Link to="/support" className="flex min-h-12 items-center justify-between rounded-lg border border-line bg-white px-4 text-sm font-medium text-brand">Hỗ trợ & Thông báo <span aria-hidden="true">→</span></Link>}
       {user.permissions.includes('finance.view') && <Link to="/finance" className="flex min-h-12 items-center justify-between rounded-lg border border-line bg-white px-4 text-sm font-medium text-brand">Học phí & hóa đơn <span aria-hidden="true">→</span></Link>}
       {user.permissions.includes('certificate.view') && <Link to="/portal/certificates" className="flex min-h-12 items-center justify-between rounded-lg border border-line bg-white px-4 text-sm font-medium text-brand">Chứng chỉ hoàn thành <span aria-hidden="true">→</span></Link>}
       {fallback === '/admin' && <NavigatorHint />}
@@ -245,6 +247,7 @@ export default function App() {
 
           <Route path="/finance" element={<RequirePermission permission="finance.view"><FinancePage /></RequirePermission>} />
           <Route path="/finance/profitability" element={<RequirePermission permission="finance.view"><ProfitabilityPage /></RequirePermission>} />
+          <Route path="/support" element={<RequireAnyPermission permissions={['ticket.view', 'ticket.create', 'ticket.resolve', 'notification.view']}><SupportPage /></RequireAnyPermission>} />
           <Route path="/erp/payroll" element={<RequireAnyPermission permissions={['payroll.manage', 'payroll.approve', 'payroll.view_own']}><PayrollPage /></RequireAnyPermission>} />
         </Route>
         <Route

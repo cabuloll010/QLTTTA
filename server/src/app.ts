@@ -26,6 +26,7 @@ import { financeRouter } from './modules/finance/finance.routes';
 import { paymentsRouter, publicPaymentsRouter } from './modules/finance/payments.routes';
 import { payrollRouter } from './modules/payroll/payroll.routes';
 import { expensesRouter } from './modules/finance/expenses.routes';
+import { supportRouter } from './modules/support/support.routes';
 
 export function createApp(): express.Express {
   const app = express();
@@ -65,6 +66,7 @@ export function createApp(): express.Express {
   app.use('/api/finance', expensesRouter);
   app.use('/api/finance', financeRouter);
   app.use('/api/payroll', payrollRouter);
+  app.use('/api', supportRouter);
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
   app.use(notFoundHandler);

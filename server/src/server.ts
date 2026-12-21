@@ -6,9 +6,13 @@ import { prisma } from './config/prisma';
 import { closeRedis } from './config/redis';
 import { closeCertificateBrowser } from './modules/certificates/certificates.service';
 import { closeFinanceBrowser } from './modules/finance/finance.service';
+import { initializeSocket, closeSocket } from './config/socket';
+import { startAlertJob, stopAlertJob } from './jobs/alerts.job';
 
 const app = createApp();
 const server = http.createServer(app);
+initializeSocket(server);
+startAlertJob();
 
 server.listen(env.PORT, () => {
   logger.info('API đã khởi động', {
@@ -21,7 +25,9 @@ server.listen(env.PORT, () => {
 
 async function shutdown(signal: string): Promise<void> {
   logger.info('Đang tắt server', { signal });
+  stopAlertJob();
   server.close();
+  await closeSocket();
   await closeCertificateBrowser();
   await closeFinanceBrowser();
   await prisma.$disconnect().catch(() => undefined);

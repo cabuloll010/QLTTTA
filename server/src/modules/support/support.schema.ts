@@ -1,0 +1,16 @@
+import { z } from 'zod';
+const empty = (v: unknown) => v === '' ? undefined : v;
+export const notificationListSchema = z.object({ unreadOnly: z.preprocess((v) => v === 'true' ? true : v === 'false' ? false : v, z.boolean().default(false)), page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20) });
+export const notificationCreateSchema = z.object({ userIds: z.array(z.uuid()).min(1).max(200).optional(), branchId: z.uuid().optional(), allUsers: z.boolean().default(false), type: z.string().trim().min(2).max(80), title: z.string().trim().min(3).max(160), body: z.string().trim().min(3).max(2000), linkUrl: z.string().trim().max(500).optional(), channel: z.enum(['IN_APP', 'EMAIL', 'BOTH']).default('BOTH') }).strict().refine((v) => Number(Boolean(v.userIds?.length)) + Number(Boolean(v.branchId)) + Number(v.allUsers) === 1, 'Chọn đúng một phạm vi gửi thông báo');
+export const notificationReadSchema = z.object({ notificationIds: z.array(z.uuid()).min(1).max(100).optional(), all: z.boolean().default(false) }).strict().refine((v) => Number(Boolean(v.notificationIds?.length)) + Number(v.all) === 1, 'Chọn thông báo cần đánh dấu đã đọc');
+export const ticketListSchema = z.object({ q: z.preprocess(empty, z.string().trim().max(100).optional()), status: z.preprocess(empty, z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']).optional()), page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20) });
+export const ticketCreateSchema = z.object({ category: z.enum(['SCHEDULE', 'TUITION', 'TEACHING', 'FACILITY', 'OTHER']), subject: z.string().trim().min(5).max(200), content: z.string().trim().min(5).max(4000), priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']).default('NORMAL') }).strict();
+export const ticketMessageSchema = z.object({ content: z.string().trim().min(2).max(4000) }).strict();
+export const ticketUpdateSchema = z.object({ status: z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']).optional(), assigneeId: z.uuid().nullable().optional(), priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']).optional() }).strict().refine((v) => Object.keys(v).length > 0, 'Cần ít nhất một trường để cập nhật');
+export const ticketListQuerySchema = ticketListSchema;
+export type NotificationListQuery = z.infer<typeof notificationListSchema>;
+export type NotificationCreateInput = z.infer<typeof notificationCreateSchema>;
+export type NotificationReadInput = z.infer<typeof notificationReadSchema>;
+export type TicketListQuery = z.infer<typeof ticketListSchema>;
+export type TicketCreateInput = z.infer<typeof ticketCreateSchema>;
+export type TicketUpdateInput = z.infer<typeof ticketUpdateSchema>;

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { apiFetch, requestRefresh, setAccessToken, setSessionHint, ApiError } from '../lib/api';
+import { disconnectSocket, getSocket } from '../lib/socket';
 
 export interface AuthUser {
   id: string;
@@ -105,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      disconnectSocket();
       await apiFetch('/api/auth/logout', { method: 'POST', skipAuth: true, retryOnUnauthorized: false });
     } finally {
       setAccessToken(null);
@@ -124,6 +126,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus('anonymous');
     }
   }, []);
+
+  useEffect(() => {
+    if (status === 'authenticated') getSocket();
+    else disconnectSocket();
+  }, [status]);
 
   const hasPermission = useCallback((code: string) => Boolean(user?.permissions.includes(code)), [user]);
   const hasAnyPermission = useCallback(

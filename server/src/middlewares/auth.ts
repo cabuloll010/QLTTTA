@@ -28,6 +28,15 @@ interface AccessTokenPayload {
   typ: 'access';
 }
 
+export function verifyAccessToken(token: string): string | null {
+  try {
+    const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] }) as AccessTokenPayload;
+    return payload.typ === 'access' && typeof payload.sub === 'string' ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 export function signAccessToken(userId: string): string {
   return jwt.sign({ sub: userId, typ: 'access' }, env.JWT_ACCESS_SECRET, {
     algorithm: 'HS256',
