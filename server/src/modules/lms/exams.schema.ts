@@ -1,0 +1,25 @@
+import { z } from 'zod';
+const uuid = z.string().uuid();
+const skills = ['LISTENING', 'READING', 'WRITING', 'SPEAKING', 'GRAMMAR', 'VOCAB'] as const;
+const questionStatus = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
+export const questionListSchema = z.object({ search: z.string().trim().max(100).optional(), skill: z.enum(skills).optional(), status: z.enum(questionStatus).optional(), level: z.string().trim().max(32).optional(), page: z.coerce.number().int().positive().default(1), limit: z.coerce.number().int().positive().max(100).default(20) });
+export const questionCreateSchema = z.object({ courseId: uuid.nullable().optional(), skill: z.enum(skills), level: z.string().trim().min(1).max(32), difficulty: z.coerce.number().int().min(1).max(5).default(2), prompt: z.string().trim().min(1).max(10000), options: z.array(z.string().trim().min(1).max(2000)).min(2).max(10), correctAnswer: z.string().trim().min(1).max(2000), explanation: z.string().trim().max(5000).nullable().optional(), status: z.enum(questionStatus).default('DRAFT') }).superRefine((v, ctx) => { if (!v.options.includes(v.correctAnswer)) ctx.addIssue({ code: 'custom', path: ['correctAnswer'], message: 'Đáp án đúng phải trùng một lựa chọn' }); });
+export const questionUpdateSchema = z.object({ courseId: uuid.nullable().optional(), skill: z.enum(skills).optional(), level: z.string().trim().min(1).max(32).optional(), difficulty: z.coerce.number().int().min(1).max(5).optional(), prompt: z.string().trim().min(1).max(10000).optional(), options: z.array(z.string().trim().min(1).max(2000)).min(2).max(10).optional(), correctAnswer: z.string().trim().min(1).max(2000).optional(), explanation: z.string().trim().max(5000).nullable().optional(), status: z.enum(questionStatus).optional() }).refine(v => Object.keys(v).length > 0, 'Cần có ít nhất một trường để cập nhật');
+export const examListSchema = z.object({ search: z.string().trim().max(100).optional(), type: z.enum(['MIDTERM', 'FINAL', 'QUIZ']).optional() });
+export const examCreateSchema = z.object({ title: z.string().trim().min(1).max(160), type: z.enum(['MIDTERM', 'FINAL', 'QUIZ']), classId: uuid, courseId: uuid.nullable().optional(), durationMinutes: z.coerce.number().int().min(1).max(240).default(45), shuffleQuestions: z.preprocess(v => v === 'true' ? true : v === 'false' ? false : v, z.boolean().default(true)), shuffleOptions: z.preprocess(v => v === 'true' ? true : v === 'false' ? false : v, z.boolean().default(true)), startsAt: z.string().datetime({ offset: true }).nullable().optional(), endsAt: z.string().datetime({ offset: true }).nullable().optional(), questionIds: z.preprocess(v => typeof v === 'string' ? (() => { try { return JSON.parse(v); } catch { return v; } })() : v, z.array(uuid).min(1).max(200)), points: z.preprocess(v => typeof v === 'string' ? (() => { try { return JSON.parse(v); } catch { return v; } })() : v, z.array(z.coerce.number().positive().max(100)).optional()) }).superRefine((v, ctx) => { if (v.startsAt && v.endsAt && Date.parse(v.endsAt) <= Date.parse(v.startsAt)) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'Thời điểm kết thúc phải sau thời điểm mở' }); });
+export const examUpdateSchema = z.object({ title: z.string().trim().min(1).max(160).optional(), durationMinutes: z.coerce.number().int().min(1).max(240).optional(), shuffleQuestions: z.boolean().optional(), shuffleOptions: z.boolean().optional(), startsAt: z.string().datetime({ offset: true }).nullable().optional(), endsAt: z.string().datetime({ offset: true }).nullable().optional(), isPublished: z.boolean().optional() }).refine(v => Object.keys(v).length > 0, 'Cần có ít nhất một trường để cập nhật');
+export const examIdSchema = z.object({ examId: uuid });
+export const attemptIdSchema = z.object({ attemptId: uuid });
+export const questionIdSchema = z.object({ questionId: uuid });
+export const startAttemptSchema = z.object({});
+export const saveAnswersSchema = z.object({ answers: z.array(z.object({ questionId: uuid, answer: z.string().trim().max(10000) })).max(200) });
+export const proctorEventSchema = z.object({ event: z.enum(['TAB_HIDDEN', 'WINDOW_BLUR']) });
+
+export type ExamCreateInput = z.infer<typeof examCreateSchema>;
+export type ExamUpdateInput = z.infer<typeof examUpdateSchema>;
+export type QuestionCreateInput = z.infer<typeof questionCreateSchema>;
+export type QuestionUpdateInput = z.infer<typeof questionUpdateSchema>;
+export type SaveAnswersInput = z.infer<typeof saveAnswersSchema>;
+export type ProctorEventInput = z.infer<typeof proctorEventSchema>;
+export type QuestionListQuery = z.infer<typeof questionListSchema>;
+export type ExamListQuery = z.infer<typeof examListSchema>;

@@ -51,6 +51,7 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   skipAuth?: boolean;
   retryOnUnauthorized?: boolean;
+  responseType?: 'json' | 'blob';
 }
 
 export async function requestRefresh(): Promise<string | null> {
@@ -86,7 +87,7 @@ export async function requestRefresh(): Promise<string | null> {
 }
 
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<ApiEnvelope<T>> {
-  const { body, skipAuth = false, retryOnUnauthorized = true, headers, ...rest } = options;
+  const { body, skipAuth = false, retryOnUnauthorized = true, headers, responseType = 'json', ...rest } = options;
   const send = async (): Promise<Response> => {
     const finalHeaders = new Headers(headers);
     const isFormData = body instanceof FormData;
@@ -105,6 +106,20 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     const refreshed = await requestRefresh();
     if (refreshed) response = await send();
     else setSessionHint(false);
+  }
+
+  if (responseType === 'blob') {
+    if (!response.ok) {
+      let message = 'Không thể tải tệp.';
+      try {
+        const errorPayload = (await response.json()) as ApiEnvelope<T>;
+        message = errorPayload.error?.message ?? message;
+      } catch {
+        // Giữ thông báo mặc định khi máy chủ không trả JSON.
+      }
+      throw new ApiError(response.status, 'REQUEST_ERROR', message);
+    }
+    return { success: true, data: (await response.blob()) as unknown as T };
   }
 
   let payload: ApiEnvelope<T>;

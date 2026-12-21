@@ -94,11 +94,44 @@ export async function verifyUploadedFile(file: Express.Multer.File | undefined):
   };
 }
 
-/** Thư mục con hợp lệ: chỉ `materials` hoặc `submissions`. */
-export type UploadFolder = 'materials' | 'submissions';
+const AUDIO_MIME_BY_EXT: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+};
+
+/** Kiểm tra magic bytes chỉ chấp nhận audio MP3/WAV cho ngân hàng câu hỏi Listening. */
+export async function verifyAudioUploadedFile(file: Express.Multer.File | undefined): Promise<VerifiedUpload> {
+  if (!file || !file.buffer || file.size === 0) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Vui lòng chọn tệp audio cần tải lên', [
+      { field: 'file', message: 'Tệp audio là bắt buộc' },
+    ]);
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new AppError(413, 'FILE_TOO_LARGE', 'Tệp vượt quá dung lượng tối đa 10MB');
+  }
+  const { fileTypeFromBuffer } = await import('file-type');
+  const detected = await fileTypeFromBuffer(file.buffer);
+  const mimeType = detected ? AUDIO_MIME_BY_EXT[detected.ext] : undefined;
+  if (!detected || !mimeType) {
+    throw new AppError(400, 'INVALID_FILE_TYPE', 'Tệp audio không hợp lệ (chỉ chấp nhận MP3 hoặc WAV thực)');
+  }
+  return {
+    buffer: file.buffer,
+    size: file.size,
+    ext: detected.ext,
+    mimeType,
+    fileName: sanitizeOriginalName(file.originalname),
+  };
+}
+
+/** Thư mục con hợp lệ: chỉ `materials`, `submissions` hoặc `exam-audio`. */
+export type UploadFolder = 'materials' | 'submissions' | 'exam-audio';
 
 /** Lưu tệp với tên UUID (không ghép tên gốc người dùng vào đường dẫn đĩa). */
 export async function persistUpload(folder: UploadFolder, file: VerifiedUpload, id: string): Promise<string> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    throw new AppError(500, 'UPLOAD_STORAGE_ERROR', 'Tên tệp lưu trữ không hợp lệ');
+  }
   const baseDir = path.resolve(env.uploadDir);
   const targetDir = path.resolve(baseDir, folder);
   if (!targetDir.startsWith(`${baseDir}${path.sep}`)) {

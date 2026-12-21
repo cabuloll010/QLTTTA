@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarDays, Home, QrCode, UserRound } from 'lucide-react';
+import { BookOpen, CalendarDays, ClipboardList, Home, QrCode, UserRound } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
 import { roleLabel } from './DashboardLayout';
 
@@ -8,6 +8,7 @@ const PORTAL_NAV = [
   { to: '/portal/schedule', label: 'Lịch học', icon: CalendarDays, end: false },
   { to: '/portal/attendance', label: 'Điểm danh', icon: QrCode, end: false },
   { to: '/portal/lms', label: 'Học liệu', icon: BookOpen, end: false },
+  { to: '/portal/exams', label: 'Thi online', icon: ClipboardList, end: false },
   { to: '/portal/profile', label: 'Cá nhân', icon: UserRound, end: false },
 ];
 
@@ -42,7 +43,7 @@ export default function PortalMobileLayout() {
         aria-label="Điều hướng học viên"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5">
+        <div className="mx-auto grid max-w-lg grid-cols-6">
           {PORTAL_NAV.map((item) => {
             const Icon = item.icon;
             return (

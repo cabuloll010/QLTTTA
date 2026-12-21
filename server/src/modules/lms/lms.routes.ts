@@ -4,6 +4,7 @@ import { asyncHandler } from '../../middlewares/errorHandler';
 import { requirePermission } from '../../middlewares/rbac';
 import { validateBody } from '../../middlewares/validate';
 import { validateQuery } from '../../middlewares/validateQuery';
+import { examsRouter } from './exams.routes';
 import { optionalSingleFile, uploadSingleFile } from '../../middlewares/upload';
 import {
   assignmentsController,
@@ -33,6 +34,7 @@ import {
 
 export const lmsRouter = Router();
 lmsRouter.use(authenticate);
+lmsRouter.use(examsRouter);
 
 /**
  * @openapi
