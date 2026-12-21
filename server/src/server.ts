@@ -8,6 +8,7 @@ import { closeCertificateBrowser } from './modules/certificates/certificates.ser
 import { closeFinanceBrowser } from './modules/finance/finance.service';
 import { initializeSocket, closeSocket } from './config/socket';
 import { startAlertJob, stopAlertJob } from './jobs/alerts.job';
+import { closeReportBrowser } from './modules/reports/reports.service';
 
 const app = createApp();
 const server = http.createServer(app);
@@ -30,6 +31,7 @@ async function shutdown(signal: string): Promise<void> {
   await closeSocket();
   await closeCertificateBrowser();
   await closeFinanceBrowser();
+  await closeReportBrowser();
   await prisma.$disconnect().catch(() => undefined);
   await closeRedis();
   process.exit(0);

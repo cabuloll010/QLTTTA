@@ -23,6 +23,7 @@ import CertificatesPage from './features/certificates/CertificatesPage';
 import FinancePage from './features/finance/FinancePage';
 import ProfitabilityPage from './features/finance/ProfitabilityPage';
 import SupportPage from './features/support/SupportPage';
+import RoleDashboardPage from './features/reports/RoleDashboardPage';
 import PayrollPage from './features/payroll/PayrollPage';
 import { RequireAnyPermission } from './app/RouteGuards';
 import VerifyPage from './features/certificates/VerifyPage';
@@ -172,7 +173,7 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route path="/admin" element={<AdminIndex />} />
+          <Route path="/admin" element={<RequireAnyPermission permissions={['system.manage', 'branch.view', 'class.manage', 'enrollment.approve', 'crm.view', 'finance.view', 'finance.export', 'payroll.manage', 'payroll.approve', 'payroll.view_own', 'lms.view', 'lms.grade', 'enrollment.view']}><RoleDashboardPage /></RequireAnyPermission>} />
           <Route
             path="/admin/security"
             element={
