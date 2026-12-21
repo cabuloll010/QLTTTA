@@ -24,6 +24,7 @@ import { gradesRouter } from './modules/grades/grades.routes';
 import { certificatesRouter, publicCertificateRouter } from './modules/certificates/certificates.routes';
 import { financeRouter } from './modules/finance/finance.routes';
 import { paymentsRouter, publicPaymentsRouter } from './modules/finance/payments.routes';
+import { payrollRouter } from './modules/payroll/payroll.routes';
 
 export function createApp(): express.Express {
   const app = express();
@@ -61,6 +62,7 @@ export function createApp(): express.Express {
   app.use('/api/certificates', certificatesRouter);
   app.use('/api/finance', paymentsRouter);
   app.use('/api/finance', financeRouter);
+  app.use('/api/payroll', payrollRouter);
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
   app.use(notFoundHandler);

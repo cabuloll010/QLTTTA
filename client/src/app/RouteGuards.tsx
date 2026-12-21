@@ -35,3 +35,21 @@ export function RequirePermission({ permission, children }: { permission: string
   }
   return <>{children}</>;
 }
+
+
+export function RequireAnyPermission({ permissions, children }: { permissions: string[]; children: ReactNode }) {
+  const { status, user, hasPermission } = useAuth();
+  if (status === 'loading') {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center text-muted" role="status" aria-label="Đang kiểm tra quyền truy cập">
+        <LoaderCircle size={20} strokeWidth={1.75} className="animate-spin" />
+      </div>
+    );
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (!permissions.some((permission) => hasPermission(permission))) {
+    const fallback = defaultLandingPath(user);
+    return <Navigate to={fallback === '/admin/security' ? '/admin' : fallback} replace />;
+  }
+  return <>{children}</>;
+}

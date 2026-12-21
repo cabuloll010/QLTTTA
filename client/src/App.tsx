@@ -21,6 +21,8 @@ import ExamsPage from './features/attendance/ExamsPage';
 import GradebookPage from './features/grades/GradebookPage';
 import CertificatesPage from './features/certificates/CertificatesPage';
 import FinancePage from './features/finance/FinancePage';
+import PayrollPage from './features/payroll/PayrollPage';
+import { RequireAnyPermission } from './app/RouteGuards';
 import VerifyPage from './features/certificates/VerifyPage';
 import { PublicBranchesPage, PublicCoursesPage } from './features/public/PublicPages';
 import LeadForm from './features/public/LeadForm';
@@ -241,6 +243,7 @@ export default function App() {
           <Route path="/erp" element={<PlaceholderPage title="Vận hành" description="Lớp học, phòng học, thiết bị và lịch dạy." />} />
 
           <Route path="/finance" element={<RequirePermission permission="finance.view"><FinancePage /></RequirePermission>} />
+          <Route path="/erp/payroll" element={<RequireAnyPermission permissions={['payroll.manage', 'payroll.approve', 'payroll.view_own']}><PayrollPage /></RequireAnyPermission>} />
         </Route>
         <Route
           element={
