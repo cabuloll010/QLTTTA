@@ -15,6 +15,8 @@ import { classesRouter } from './modules/classes/classes.routes';
 import { publicRouter } from './modules/public/public.routes';
 import { crmRouter } from './modules/crm/crm.routes';
 import { vouchersRouter } from './modules/vouchers/vouchers.routes';
+import { studentsRouter } from './modules/students/students.routes';
+import { enrollmentsRouter } from './modules/enrollments/enrollments.routes';
 
 export function createApp(): express.Express {
   const app = express();
@@ -41,6 +43,8 @@ export function createApp(): express.Express {
   app.use('/api/classes', classesRouter);
   app.use('/api/crm', crmRouter);
   app.use('/api/vouchers', vouchersRouter);
+  app.use('/api/students', studentsRouter);
+  app.use('/api', enrollmentsRouter);
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
   app.use(notFoundHandler);
