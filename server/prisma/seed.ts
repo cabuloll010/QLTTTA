@@ -424,6 +424,55 @@ async function main(): Promise<void> {
         });
       }
 
+      // 12b. Đề thi xếp lớp đầu vào công khai (/placement-test) — id cố định, chạy lặp không nhân đôi
+      const placementExamId = sid('exam:placement:public');
+      const placementAudio = '/audio/placement-listening-1.mp3';
+      const readingPassage =
+        'Meridian English offers a 24-week communication course with two evening sessions each week. Before joining, students take a placement test and receive a personalized study plan. Students who miss a session can attend a free make-up class if they inform the center in advance.';
+      const placementQuestions: Array<{
+        skill: 'LISTENING' | 'READING' | 'GRAMMAR' | 'VOCAB';
+        level: string;
+        difficulty: number;
+        prompt: string;
+        audioUrl?: string;
+        options: string[];
+        correctAnswer: string;
+        explanation: string;
+      }> = [
+        { skill: 'LISTENING', level: 'A2', difficulty: 2, audioUrl: placementAudio, prompt: 'Nghe đoạn hội thoại và chọn đáp án đúng: What day does the speaker want to take the placement test?', options: ['Saturday morning', 'Sunday afternoon', 'Monday evening', 'Friday morning'], correctAnswer: 'Saturday morning', explanation: 'Người nói đề nghị đặt lịch kiểm tra xếp lớp vào sáng thứ Bảy.' },
+        { skill: 'LISTENING', level: 'A2', difficulty: 2, audioUrl: placementAudio, prompt: 'Nghe đoạn hội thoại và chọn đáp án đúng: What time is the available appointment?', options: ['9 a.m.', '10 a.m.', '2 p.m.', '4 p.m.'], correctAnswer: '9 a.m.', explanation: 'Nhân viên cho biết còn một suất lúc 9 giờ sáng.' },
+        { skill: 'LISTENING', level: 'A2', difficulty: 2, audioUrl: placementAudio, prompt: 'Nghe đoạn hội thoại và chọn đáp án đúng: What does the speaker need to bring?', options: ['Student ID or passport', 'A passport photo', 'A bank card', 'A textbook'], correctAnswer: 'Student ID or passport', explanation: 'Nhân viên dặn mang theo thẻ học sinh hoặc hộ chiếu.' },
+        { skill: 'GRAMMAR', level: 'A2', difficulty: 2, prompt: 'Chọn đáp án đúng: She ___ to the library every Saturday morning.', options: ['goes', 'go', 'going', 'gone'], correctAnswer: 'goes', explanation: 'Chủ ngữ ngôi thứ ba số ít ở thì hiện tại đơn dùng động từ thêm -es.' },
+        { skill: 'GRAMMAR', level: 'B1', difficulty: 3, prompt: 'Chọn đáp án đúng: If I ___ more free time, I would join the evening speaking class.', options: ['had', 'have', 'will have', 'having'], correctAnswer: 'had', explanation: 'Câu điều kiện loại 2 dùng quá khứ đơn ở mệnh đề If.' },
+        { skill: 'VOCAB', level: 'B1', difficulty: 2, prompt: 'Choose the word closest in meaning to "submit".', options: ['Hand in', 'Look up', 'Put off', 'Give up'], correctAnswer: 'Hand in', explanation: '"Submit" gần nghĩa nhất với "hand in" (nộp).' },
+        { skill: 'VOCAB', level: 'B1', difficulty: 2, prompt: 'Choose the opposite of "temporary".', options: ['Permanent', 'Flexible', 'Frequent', 'Available'], correctAnswer: 'Permanent', explanation: '"Permanent" (lâu dài) trái nghĩa với "temporary" (tạm thời).' },
+        { skill: 'READING', level: 'B1', difficulty: 2, prompt: `Đọc đoạn văn và chọn đáp án đúng:\n\n${readingPassage}\n\nHow often does the evening class meet?`, options: ['Twice a week', 'Three times a week', 'Once a week', 'Every weekend'], correctAnswer: 'Twice a week', explanation: 'Đoạn văn nêu rõ lớp có hai buổi tối mỗi tuần.' },
+        { skill: 'READING', level: 'B1', difficulty: 2, prompt: `Đọc đoạn văn và chọn đáp án đúng:\n\n${readingPassage}\n\nWhat do students receive after taking the placement test?`, options: ['A personalized study plan', 'A free textbook', 'A certificate', 'A discount voucher'], correctAnswer: 'A personalized study plan', explanation: 'Học viên nhận được kế hoạch học tập cá nhân hóa sau bài kiểm tra.' },
+        { skill: 'READING', level: 'B1', difficulty: 2, prompt: `Đọc đoạn văn và chọn đáp án đúng:\n\n${readingPassage}\n\nWhat should students do to attend a free make-up class?`, options: ['Inform the center in advance', 'Pay an extra fee', 'Ask another teacher', 'Wait for the next course'], correctAnswer: 'Inform the center in advance', explanation: 'Học viên cần báo trước với trung tâm để tham gia buổi học bù miễn phí.' },
+      ];
+      await tx.exam.upsert({
+        where: { id: placementExamId },
+        create: { id: placementExamId, title: 'Bài kiểm tra xếp lớp đầu vào Meridian English', type: 'PLACEMENT', durationMinutes: 20, shuffleQuestions: true, shuffleOptions: true, isPublished: true },
+        update: { title: 'Bài kiểm tra xếp lớp đầu vào Meridian English', type: 'PLACEMENT', durationMinutes: 20, shuffleQuestions: true, shuffleOptions: true, isPublished: true, courseId: null, classId: null },
+      });
+      const placementQuestionIds: string[] = [];
+      for (let i = 0; i < placementQuestions.length; i++) {
+        const q = placementQuestions[i];
+        const questionId = sid(`placement-question:${i + 1}`);
+        placementQuestionIds.push(questionId);
+        await tx.questionBank.upsert({
+          where: { id: questionId },
+          create: { id: questionId, courseId: null, skill: q.skill, level: q.level, difficulty: q.difficulty, prompt: q.prompt, audioUrl: q.audioUrl ?? null, optionsJson: q.options, correctAnswer: q.correctAnswer, explanation: q.explanation, status: 'PUBLISHED', aiGenerated: false },
+          update: { skill: q.skill, level: q.level, difficulty: q.difficulty, prompt: q.prompt, audioUrl: q.audioUrl ?? null, optionsJson: q.options, correctAnswer: q.correctAnswer, explanation: q.explanation, status: 'PUBLISHED' },
+        });
+        await tx.examQuestion.upsert({
+          where: { examId_questionId: { examId: placementExamId, questionId } },
+          create: { examId: placementExamId, questionId, orderNo: i + 1, points: dec(1) },
+          update: { orderNo: i + 1, points: dec(1) },
+        });
+      }
+      await tx.examQuestion.deleteMany({ where: { examId: placementExamId, questionId: { notIn: placementQuestionIds } } });
+
       // 13. Voucher (6 mã)
       const vouchers: Array<[string, string, 'PERCENT' | 'FIXED_AMOUNT', number, boolean, boolean]> = [
         ['MERIDIAN10', 'Ưu đãi nhập học 10%', 'PERCENT', 10, false, false],

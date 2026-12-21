@@ -13,6 +13,7 @@ import TimetablePage from './features/timetable/TimetablePage';
 import LeadPipelinePage from './features/crm/LeadPipelinePage';
 import { PublicBranchesPage, PublicCoursesPage } from './features/public/PublicPages';
 import LeadForm from './features/public/LeadForm';
+import PlacementTestPage from './features/public/PlacementTestPage';
 
 import { usePublicRows, CourseCards, BranchCards, State } from './features/public/PublicPages';
 function PublicHomeCourses() { const data = usePublicRows<{ id: string; code: string; name: string; track: string; levelFrom: string; levelTo: string; totalSessions: number; durationMinutes: number; tuitionFee: string; description: string | null }>('/api/public/courses', 'courses'); return <State data={data} noun="khóa học"><CourseCards items={data.rows.slice(0, 6)} /></State>; }
@@ -40,6 +41,9 @@ function HomePage() {
               Xem chi nhánh
             </a>
             <a href="#dang-ky" className="rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white">Đăng ký tư vấn</a>
+            <Link to="/placement-test" className="rounded-md border border-line bg-white px-4 py-2.5 text-sm font-medium text-brand hover:bg-slate-50">
+              Thi xếp lớp đầu vào
+            </Link>
           </div>
         </div>
       </section>
@@ -139,6 +143,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/courses" element={<PublicCoursesPage />} />
           <Route path="/branches" element={<PublicBranchesPage />} />
+          <Route path="/placement-test" element={<PlacementTestPage />} />
         </Route>
         <Route path="/login" element={<LoginPage />} />
         <Route

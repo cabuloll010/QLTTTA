@@ -104,6 +104,7 @@ const ACTIVITY_LABEL: Record<string, string> = {
   BRANCH_ASSIGNED: 'Gán chi nhánh',
   CONSULTATION_REQUESTED: 'Khách đăng ký tư vấn',
   TEST_BOOKED: 'Đặt lịch kiểm tra',
+  TEST_COMPLETED: 'Hoàn thành kiểm tra',
 };
 
 function formatDate(value: string | null): string {
