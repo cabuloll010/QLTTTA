@@ -20,6 +20,7 @@ import LmsPage from './features/attendance/LmsPage';
 import ExamsPage from './features/attendance/ExamsPage';
 import GradebookPage from './features/grades/GradebookPage';
 import CertificatesPage from './features/certificates/CertificatesPage';
+import FinancePage from './features/finance/FinancePage';
 import VerifyPage from './features/certificates/VerifyPage';
 import { PublicBranchesPage, PublicCoursesPage } from './features/public/PublicPages';
 import LeadForm from './features/public/LeadForm';
@@ -130,6 +131,7 @@ function PortalIndex() {
         <p className="mt-1 text-sm text-muted">Khu vực dành cho học viên và giảng viên trên thiết bị di động.</p>
       </section>
       <PortalPlaceholder title="Buổi học hôm nay" description="Thẻ buổi học và nút điểm danh QR sẽ được nối ở lát dọc Học vụ." />
+      {user.permissions.includes('finance.view') && <Link to="/finance" className="flex min-h-12 items-center justify-between rounded-lg border border-line bg-white px-4 text-sm font-medium text-brand">Học phí & hóa đơn <span aria-hidden="true">→</span></Link>}
       {user.permissions.includes('certificate.view') && <Link to="/portal/certificates" className="flex min-h-12 items-center justify-between rounded-lg border border-line bg-white px-4 text-sm font-medium text-brand">Chứng chỉ hoàn thành <span aria-hidden="true">→</span></Link>}
       {fallback === '/admin' && <NavigatorHint />}
     </div>
@@ -238,7 +240,7 @@ export default function App() {
           />
           <Route path="/erp" element={<PlaceholderPage title="Vận hành" description="Lớp học, phòng học, thiết bị và lịch dạy." />} />
 
-          <Route path="/finance" element={<PlaceholderPage title="Tài chính" description="Học phí, hóa đơn, thu chi và bảng lương." />} />
+          <Route path="/finance" element={<RequirePermission permission="finance.view"><FinancePage /></RequirePermission>} />
         </Route>
         <Route
           element={

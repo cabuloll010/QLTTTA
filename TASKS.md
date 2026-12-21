@@ -43,7 +43,7 @@
 - [x] `4.5` Xét điều kiện tốt nghiệp + xuất **Chứng chỉ PDF bằng Playwright** gắn mã QR + trang xác thực công khai **`/verify/:code`** (kèm thu hồi). Kiểm tra eligibility theo điểm 4 kỹ năng có trọng số + điểm danh completed sessions; issuance/reissue/revoke ghi AuditLog, scope branch/owner, PDF + SHA-256 lưu ngoài web root, verify public rate limit. Type-check server/client, API suite 120/120 và client build đạt; Playwright public/admin desktop 1280×720 + mobile 375×812, reload, 0 console error/HTTP lỗi/tràn ngang. Migration additive `20261221161139_certificate_issuance_revoke_tracking` thêm `Certificate.revokedById`.
 
 ## Phase 5 — Tài chính, VietQR, Nhân sự/Lương, Thông báo & Báo cáo
-- [ ] `5.1` Học phí, chia đợt trả góp (Installments), lập hóa đơn & xuất PDF biên lai gửi Email (`nodemailer`).
+- [x] `5.1` Học phí, chia đợt trả góp (Installments), lập hóa đơn & xuất PDF biên lai gửi Email (`nodemailer`). Đã hiện thực API `/api/finance/invoices` (lập hóa đơn, chia đợt cộng đúng tổng VNĐ, PDF Playwright, gửi email đính kèm), RBAC/IDOR chi nhánh & học viên, AuditLog, test `finance-invoices.test.ts`, UI `/finance` (lọc URL, skeleton/empty/error, modal lập hóa đơn & gửi email) và type-check/build đạt trên `meridian_erp_e2e`.
 - [ ] `5.2` **VietQR động + Webhook đối soát sandbox** (kèm nút giả lập thanh toán cho demo), công nợ quá hạn & duyệt hoàn tiền.
 - [ ] `5.3` Nhân sự, chấm công giờ dạy thực tế (chính/thay/trợ giảng), thưởng/phạt & chốt bảng lương tháng.
 - [ ] `5.4` Thu chi & lợi nhuận ròng theo chi nhánh / khóa học.

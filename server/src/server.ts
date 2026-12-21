@@ -5,6 +5,7 @@ import { logger } from './config/logger';
 import { prisma } from './config/prisma';
 import { closeRedis } from './config/redis';
 import { closeCertificateBrowser } from './modules/certificates/certificates.service';
+import { closeFinanceBrowser } from './modules/finance/finance.service';
 
 const app = createApp();
 const server = http.createServer(app);
@@ -22,6 +23,7 @@ async function shutdown(signal: string): Promise<void> {
   logger.info('Đang tắt server', { signal });
   server.close();
   await closeCertificateBrowser();
+  await closeFinanceBrowser();
   await prisma.$disconnect().catch(() => undefined);
   await closeRedis();
   process.exit(0);

@@ -22,6 +22,7 @@ import { attendanceRouter } from './modules/attendance/attendance.routes';
 import { lmsRouter } from './modules/lms/lms.routes';
 import { gradesRouter } from './modules/grades/grades.routes';
 import { certificatesRouter, publicCertificateRouter } from './modules/certificates/certificates.routes';
+import { financeRouter } from './modules/finance/finance.routes';
 
 export function createApp(): express.Express {
   const app = express();
@@ -56,6 +57,7 @@ export function createApp(): express.Express {
   app.use('/api/lms', lmsRouter);
   app.use('/api/lms/grades', gradesRouter);
   app.use('/api/certificates', certificatesRouter);
+  app.use('/api/finance', financeRouter);
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
   app.use(notFoundHandler);

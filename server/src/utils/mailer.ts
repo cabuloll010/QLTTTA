@@ -10,6 +10,7 @@ export async function sendMail(input: {
   subject: string;
   text: string;
   html?: string;
+  attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
 }): Promise<boolean> {
   if (!env.isSmtpConfigured) {
     logger.warn('Bỏ qua gửi email vì SMTP chưa được cấu hình');
