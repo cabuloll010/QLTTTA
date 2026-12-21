@@ -177,6 +177,12 @@ enum PaymentStatus {
   EXPIRED
 }
 
+enum RefundStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum TeachingRole {
   MAIN
   SUBSTITUTE
@@ -259,6 +265,8 @@ model User {
   createdRoomMaintenances RoomMaintenance[] @relation("RoomMaintenanceCreator")
   recordedAttendances Attendance[]       @relation("AttendanceRecorder")
   revokedCertificates Certificate[]      @relation("CertificateRevoker")
+  requestedRefunds    RefundRequest[]    @relation("RefundRequester")
+  reviewedRefunds     RefundRequest[]    @relation("RefundReviewer")
 
   @@index([branchId])
   @@index([status])
@@ -1023,6 +1031,7 @@ model Invoice {
   voucher      Voucher?             @relation(fields: [voucherId], references: [id], onDelete: SetNull)
   installments InvoiceInstallment[]
   payments     Payment[]
+  refunds      RefundRequest[]
 
   @@index([branchId, status])
   @@index([dueDate])
@@ -1064,9 +1073,33 @@ model Payment {
   invoice     Invoice             @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
   installment InvoiceInstallment? @relation(fields: [installmentId], references: [id], onDelete: SetNull)
   recordedBy  User?               @relation("PaymentRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+  refunds     RefundRequest[]
 
   @@index([invoiceId, status])
   @@index([paidAt])
+}
+
+model RefundRequest {
+  id            String       @id @default(uuid()) @db.Uuid
+  invoiceId     String       @db.Uuid
+  paymentId     String?      @db.Uuid
+  amount        Decimal      @db.Decimal(12, 2)
+  reason        String
+  status        RefundStatus @default(PENDING)
+  requestedById String       @db.Uuid
+  reviewedById  String?      @db.Uuid
+  reviewNote    String?
+  reviewedAt    DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  payment     Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  requestedBy User   @relation("RefundRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewedBy  User?  @relation("RefundReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([invoiceId])
+  @@index([status, createdAt])
 }
 
 model Expense {

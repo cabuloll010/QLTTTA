@@ -44,7 +44,7 @@
 
 ## Phase 5 — Tài chính, VietQR, Nhân sự/Lương, Thông báo & Báo cáo
 - [x] `5.1` Học phí, chia đợt trả góp (Installments), lập hóa đơn & xuất PDF biên lai gửi Email (`nodemailer`). Đã hiện thực API `/api/finance/invoices` (lập hóa đơn, chia đợt cộng đúng tổng VNĐ, PDF Playwright, gửi email đính kèm), RBAC/IDOR chi nhánh & học viên, AuditLog, test `finance-invoices.test.ts`, UI `/finance` (lọc URL, skeleton/empty/error, modal lập hóa đơn & gửi email) và type-check/build đạt trên `meridian_erp_e2e`.
-- [ ] `5.2` **VietQR động + Webhook đối soát sandbox** (kèm nút giả lập thanh toán cho demo), công nợ quá hạn & duyệt hoàn tiền.
+- [x] `5.2` **VietQR động + Webhook đối soát sandbox** (kèm nút giả lập thanh toán cho demo), công nợ quá hạn & duyệt hoàn tiền. Đã thêm tạo VietQR động, webhook xác thực HMAC, chống double-credit bằng cập nhật trạng thái PENDING nguyên tử và idempotency theo `refCode`, cập nhật đợt/hóa đơn, danh sách công nợ quá hạn, yêu cầu/duyệt hoàn tiền in transaction có khóa dòng, migration additive `RefundRequest`, API `/api/finance/*`, UI VietQR/công nợ/hoàn tiền, test `finance-payments.test.ts`, type-check và build client đạt trên `meridian_erp_e2e`.
 - [ ] `5.3` Nhân sự, chấm công giờ dạy thực tế (chính/thay/trợ giảng), thưởng/phạt & chốt bảng lương tháng.
 - [ ] `5.4` Thu chi & lợi nhuận ròng theo chi nhánh / khóa học.
 - [ ] `5.5` Thông báo realtime (**Socket.IO** + Email) & hệ thống **Ticket hỗ trợ** + job cảnh báo tự động đa điều kiện.
