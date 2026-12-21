@@ -41,7 +41,7 @@ const PERMISSIONS = [
   'course.view', 'course.manage', 'class.view', 'class.manage', 'schedule.view', 'schedule.manage', 'schedule.override_conflict',
   'enrollment.view', 'enrollment.create', 'enrollment.request', 'enrollment.approve',
   'attendance.view', 'attendance.checkin', 'attendance.manage',
-  'lms.view', 'lms.manage_material', 'lms.grade', 'lms.take_exam', 'lms.manage_exam',
+  'lms.view', 'lms.manage_material', 'lms.grade', 'lms.submit', 'lms.take_exam', 'lms.manage_exam',
   'certificate.view', 'certificate.issue', 'certificate.revoke',
   'finance.view', 'finance.invoice_manage', 'finance.payment_record', 'finance.refund_approve', 'finance.expense_manage', 'finance.export',
   'payroll.view_own', 'payroll.manage', 'payroll.approve',
@@ -57,7 +57,7 @@ const ROLE_MATRIX: Record<string, { name: string; grants: string[] }> = {
   COUNSELOR: { name: 'Tư vấn viên', grants: ['crm.', 'enrollment.view', 'enrollment.create', 'enrollment.request', 'course.view', 'class.view', 'ticket.view', 'ticket.create', 'ai.chatbot', 'ai.forecast'] },
   ACCOUNTANT: { name: 'Kế toán', grants: ['finance.', 'payroll.', 'branch.view', 'ticket.view', 'ticket.create', 'notification.view', 'ai.text_to_sql', 'ai.ocr', 'ai.forecast'] },
   TEACHER: { name: 'Giảng viên / Trợ giảng', grants: ['class.view', 'schedule.view', 'attendance.view', 'attendance.checkin', 'attendance.manage', 'lms.view', 'lms.manage_material', 'lms.grade', 'lms.take_exam', 'lms.manage_exam', 'certificate.view', 'payroll.view_own', 'ticket.view', 'ticket.create', 'notification.view', 'ai.writing_assist', 'ai.question_gen'] },
-  STUDENT: { name: 'Học viên / Phụ huynh', grants: ['enrollment.view', 'attendance.view', 'attendance.checkin', 'lms.view', 'lms.take_exam', 'certificate.view', 'finance.view', 'ticket.view', 'ticket.create', 'notification.view', 'ai.chatbot'] },
+  STUDENT: { name: 'Học viên / Phụ huynh', grants: ['enrollment.view', 'attendance.view', 'attendance.checkin', 'lms.view', 'lms.submit', 'lms.take_exam', 'certificate.view', 'finance.view', 'ticket.view', 'ticket.create', 'notification.view', 'ai.chatbot'] },
 };
 
 const COURSES: Array<[string, string, 'COMMUNICATION' | 'TOEIC' | 'IELTS' | 'KIDS' | 'BUSINESS', string, string, number, number]> = [

@@ -42,6 +42,30 @@ export function errorHandler(
     return;
   }
 
+  const uploadErr = error as { name?: string; code?: string } | null;
+  if (uploadErr && uploadErr.name === 'MulterError') {
+    if (uploadErr.code === 'LIMIT_FILE_SIZE') {
+      res.status(413).json({
+        success: false,
+        error: {
+          code: 'FILE_TOO_LARGE',
+          message: 'Tệp vượt quá dung lượng tối đa 10MB',
+          details: [],
+        },
+      });
+      return;
+    }
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'UPLOAD_ERROR',
+        message: 'Yêu cầu tải tệp lên không hợp lệ',
+        details: [],
+      },
+    });
+    return;
+  }
+
   const err = (error ?? {}) as ErrorWithMeta;
   const isProd = env.NODE_ENV === 'production';
   const status = typeof err.status === 'number' ? err.status : 500;

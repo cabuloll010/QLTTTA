@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { BadgePercent, BookOpen, Building2, CalendarDays, Command, GraduationCap, HardDrive, LayoutDashboard, LogOut, Phone, Menu, Search, ShieldCheck, UsersRound, X } from 'lucide-react';
+import { BadgePercent, BookOpen, Building2, CalendarDays, Command, GraduationCap, HardDrive, LayoutDashboard, Library, LogOut, Phone, Menu, Search, ShieldCheck, UsersRound, X } from 'lucide-react';
 import { useAuth, type AuthUser } from '../../app/AuthProvider';
 
 export interface DashboardNavItem {
@@ -23,6 +23,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/erp/students', label: 'Học viên & Ghi danh', description: 'Hồ sơ học viên, phụ huynh, lớp học và yêu cầu duyệt', icon: GraduationCap, requiredPermission: 'enrollment.view' },
   { to: '/erp/retention', label: 'Tái đăng ký', description: 'Danh sách học viên cần chăm sóc cuối khóa', icon: Phone, requiredPermission: 'crm.view' },
   { to: '/erp/attendance', label: 'Điểm danh lớp', description: 'Điểm danh thủ công và mở QR cho lớp phụ trách', icon: CalendarDays, requiredPermission: 'attendance.manage' },
+  { to: '/erp/lms', label: 'Học liệu & Bài tập', description: 'Kho học liệu theo buổi, giao bài, nộp bài và chấm nhận xét', icon: Library, requiredPermission: 'lms.view' },
 ];
 
 export function navItemsForUser(user: AuthUser): DashboardNavItem[] {

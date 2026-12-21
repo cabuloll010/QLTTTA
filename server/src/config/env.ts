@@ -28,6 +28,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL là bắt buộc'),
   DATABASE_READONLY_URL: optionalString,
   REDIS_URL: z.string().default('redis://localhost:6379'),
+  UPLOAD_DIR: optionalString,
 
   JWT_ACCESS_SECRET: z.string().min(32).default('dev_access_secret_change_me_min_32_chars'),
   JWT_REFRESH_SECRET: z.string().min(32).default('dev_refresh_secret_change_me_min_32_chars'),
@@ -55,6 +56,7 @@ const envSchema = z.object({
 });
 
 export type AppConfig = z.infer<typeof envSchema> & {
+  uploadDir: string;
   isAiConfigured: boolean;
   isEmbeddingConfigured: boolean;
   isSmtpConfigured: boolean;
@@ -71,6 +73,7 @@ function loadConfig(): AppConfig {
   const data = parsed.data;
   return {
     ...data,
+    uploadDir: data.UPLOAD_DIR ? path.resolve(data.UPLOAD_DIR) : path.resolve(process.cwd(), 'uploads'),
     isAiConfigured: Boolean(data.AI_BASE_URL && data.AI_API_KEY),
     isEmbeddingConfigured: Boolean(
       (data.AI_EMBEDDING_BASE_URL || data.AI_BASE_URL) &&

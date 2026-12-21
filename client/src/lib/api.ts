@@ -89,11 +89,12 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   const { body, skipAuth = false, retryOnUnauthorized = true, headers, ...rest } = options;
   const send = async (): Promise<Response> => {
     const finalHeaders = new Headers(headers);
-    if (body !== undefined) finalHeaders.set('Content-Type', 'application/json');
+    const isFormData = body instanceof FormData;
+    if (body !== undefined && !isFormData) finalHeaders.set('Content-Type', 'application/json');
     if (!skipAuth && accessToken) finalHeaders.set('Authorization', `Bearer ${accessToken}`);
     return fetch(path, {
       ...rest,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
       headers: finalHeaders,
       credentials: 'include',
     });
