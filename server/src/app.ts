@@ -25,6 +25,7 @@ import { certificatesRouter, publicCertificateRouter } from './modules/certifica
 import { financeRouter } from './modules/finance/finance.routes';
 import { paymentsRouter, publicPaymentsRouter } from './modules/finance/payments.routes';
 import { payrollRouter } from './modules/payroll/payroll.routes';
+import { expensesRouter } from './modules/finance/expenses.routes';
 
 export function createApp(): express.Express {
   const app = express();
@@ -61,6 +62,7 @@ export function createApp(): express.Express {
   app.use('/api/lms/grades', gradesRouter);
   app.use('/api/certificates', certificatesRouter);
   app.use('/api/finance', paymentsRouter);
+  app.use('/api/finance', expensesRouter);
   app.use('/api/finance', financeRouter);
   app.use('/api/payroll', payrollRouter);
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));

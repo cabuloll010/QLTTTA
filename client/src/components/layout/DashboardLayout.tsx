@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Award, BadgePercent, Wallet, Banknote, BookOpen, Building2, CalendarDays, Command, GraduationCap, HardDrive, LayoutDashboard, Library, LogOut, Phone, Menu, Search, ShieldCheck, UsersRound, ClipboardList, X } from 'lucide-react';
+import { Award, BadgePercent, Wallet, Banknote, BarChart3, BookOpen, Building2, CalendarDays, Command, GraduationCap, HardDrive, LayoutDashboard, Library, LogOut, Phone, Menu, Search, ShieldCheck, UsersRound, ClipboardList, X } from 'lucide-react';
 import { useAuth, type AuthUser } from '../../app/AuthProvider';
 
 export interface DashboardNavItem {
@@ -21,6 +21,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/erp/courses', label: 'Khóa học & Đề cương', description: 'Chương trình đào tạo và nội dung từng buổi', icon: BookOpen, requiredPermission: 'course.view' },
   { to: '/erp/timetable', label: 'Thời khóa biểu', description: 'Lịch buổi học theo tuần, tháng và lịch bảo trì phòng', icon: CalendarDays, requiredPermission: 'class.view' },
   { to: '/finance', label: 'Học phí & Hóa đơn', description: 'Công nợ, trả góp, PDF hóa đơn và biên nhận email', icon: Wallet, requiredPermission: 'finance.view' },
+  { to: '/finance/profitability', label: 'Thu chi & Lợi nhuận', description: 'Doanh thu thực thu, công nợ, chi phí và lợi nhuận theo chi nhánh/khóa học', icon: BarChart3, requiredPermission: 'finance.view' },
   { to: '/erp/payroll', label: 'Công dạy & Bảng lương', description: 'Chấm công giờ dạy, thưởng/phạt và chốt lương tháng', icon: Banknote, requiredPermission: '', anyPermissions: ['payroll.manage', 'payroll.approve', 'payroll.view_own'] },
   { to: '/erp/vouchers', label: 'Voucher & Học bổng', description: 'Mã giảm giá, học bổng và combo liên khóa', icon: BadgePercent, requiredPermission: 'finance.invoice_manage' },
   { to: '/erp/students', label: 'Học viên & Ghi danh', description: 'Hồ sơ học viên, phụ huynh, lớp học và yêu cầu duyệt', icon: GraduationCap, requiredPermission: 'enrollment.view' },
