@@ -13,6 +13,7 @@ import TimetablePage from './features/timetable/TimetablePage';
 import LeadPipelinePage from './features/crm/LeadPipelinePage';
 import VouchersPage from './features/vouchers/VouchersPage';
 import StudentsPage from './features/students/StudentsPage';
+import RetentionPage from './features/students/RetentionPage';
 import { PublicBranchesPage, PublicCoursesPage } from './features/public/PublicPages';
 import LeadForm from './features/public/LeadForm';
 import PlacementTestPage from './features/public/PlacementTestPage';
@@ -212,6 +213,7 @@ export default function App() {
               </RequirePermission>
             }
           />
+          <Route path="/erp/retention" element={<RequirePermission permission="crm.view"><RetentionPage /></RequirePermission>} />
           <Route
             path="/erp/students"
             element={

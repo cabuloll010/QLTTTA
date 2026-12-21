@@ -162,7 +162,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   // Xóa lớp trước (kéo theo lịch và buổi học theo Cascade), rồi đến phòng/giảng viên/khóa/chi nhánh.
-  await prisma.class.deleteMany({ where: { courseId } });
+  await prisma.class.deleteMany({ where: { OR: [{ courseId }, { mainTeacherId: { in: createdTeacherIds } }, { assistantTeacherId: { in: createdTeacherIds } }] } });
   await prisma.roomMaintenance.deleteMany({ where: { roomId: { in: createdRoomIds } } });
   await prisma.room.deleteMany({ where: { id: { in: createdRoomIds } } });
   await prisma.teacherProfile.deleteMany({ where: { id: { in: createdTeacherIds } } });
