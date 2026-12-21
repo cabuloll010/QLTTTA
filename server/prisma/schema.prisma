@@ -258,6 +258,7 @@ model User {
   assetMaintLogs      AssetMaintenanceLog[] @relation("AssetReporter")
   createdRoomMaintenances RoomMaintenance[] @relation("RoomMaintenanceCreator")
   recordedAttendances Attendance[]       @relation("AttendanceRecorder")
+  revokedCertificates Certificate[]      @relation("CertificateRevoker")
 
   @@index([branchId])
   @@index([status])
@@ -987,6 +988,9 @@ model Certificate {
   issuedAt        DateTime          @default(now())
   revokedAt       DateTime?
   revokeReason    String?
+  revokedById     String?           @db.Uuid
+
+  revokedBy User? @relation("CertificateRevoker", fields: [revokedById], references: [id], onDelete: SetNull)
 
   enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
 

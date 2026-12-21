@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { BadgePercent, BookOpen, Building2, CalendarDays, Command, GraduationCap, HardDrive, LayoutDashboard, Library, LogOut, Phone, Menu, Search, ShieldCheck, UsersRound, ClipboardList, X } from 'lucide-react';
+import { Award, BadgePercent, BookOpen, Building2, CalendarDays, Command, GraduationCap, HardDrive, LayoutDashboard, Library, LogOut, Phone, Menu, Search, ShieldCheck, UsersRound, ClipboardList, X } from 'lucide-react';
 import { useAuth, type AuthUser } from '../../app/AuthProvider';
 
 export interface DashboardNavItem {
@@ -26,6 +26,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/erp/lms', label: 'Học liệu & Bài tập', description: 'Kho học liệu theo buổi, giao bài, nộp bài và chấm nhận xét', icon: Library, requiredPermission: 'lms.view' },
   { to: '/erp/exams', label: 'Ngân hàng & Thi online', description: 'Tạo ngân hàng câu hỏi và tổ chức thi trực tuyến', icon: ClipboardList, requiredPermission: 'lms.view' },
   { to: '/erp/grades', label: 'Bảng điểm & đánh giá', description: 'Điểm bốn kỹ năng, tiến bộ và sổ liên lạc', icon: ClipboardList, requiredPermission: 'lms.view' },
+  { to: '/erp/certificates', label: 'Chứng chỉ hoàn thành', description: 'Xét tốt nghiệp, cấp PDF QR và thu hồi chứng chỉ', icon: Award, requiredPermission: 'certificate.view' },
 ];
 
 export function navItemsForUser(user: AuthUser): DashboardNavItem[] {

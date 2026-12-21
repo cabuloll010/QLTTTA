@@ -53,7 +53,7 @@ const PERMISSIONS = [
 /** Ma trận quyền mặc định: '*' = toàn quyền; tiền tố kết thúc bằng '.' = cả module; còn lại là khớp chính xác. */
 const ROLE_MATRIX: Record<string, { name: string; grants: string[] }> = {
   SUPER_ADMIN: { name: 'Quản trị viên toàn hệ thống', grants: ['*'] },
-  BRANCH_MANAGER: { name: 'Quản lý chi nhánh / Giáo vụ', grants: ['branch.', 'room.', 'asset.', 'course.', 'class.', 'schedule.', 'enrollment.', 'attendance.', 'lms.view', 'lms.manage_material', 'lms.manage_exam', 'certificate.view', 'ticket.', 'notification.view', 'ai.dropout_risk'] },
+  BRANCH_MANAGER: { name: 'Quản lý chi nhánh / Giáo vụ', grants: ['branch.', 'room.', 'asset.', 'course.', 'class.', 'schedule.', 'enrollment.', 'attendance.', 'lms.view', 'lms.manage_material', 'lms.manage_exam', 'certificate.view', 'certificate.issue', 'certificate.revoke', 'ticket.', 'notification.view', 'ai.dropout_risk'] },
   COUNSELOR: { name: 'Tư vấn viên', grants: ['crm.', 'enrollment.view', 'enrollment.create', 'enrollment.request', 'course.view', 'class.view', 'ticket.view', 'ticket.create', 'ai.chatbot', 'ai.forecast'] },
   ACCOUNTANT: { name: 'Kế toán', grants: ['finance.', 'payroll.', 'branch.view', 'ticket.view', 'ticket.create', 'notification.view', 'ai.text_to_sql', 'ai.ocr', 'ai.forecast'] },
   TEACHER: { name: 'Giảng viên / Trợ giảng', grants: ['class.view', 'schedule.view', 'attendance.view', 'attendance.checkin', 'attendance.manage', 'lms.view', 'lms.manage_material', 'lms.grade', 'lms.take_exam', 'lms.manage_exam', 'certificate.view', 'payroll.view_own', 'ticket.view', 'ticket.create', 'notification.view', 'ai.writing_assist', 'ai.question_gen'] },

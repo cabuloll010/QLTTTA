@@ -19,6 +19,8 @@ import PortalAttendancePage from './features/attendance/PortalAttendancePage';
 import LmsPage from './features/attendance/LmsPage';
 import ExamsPage from './features/attendance/ExamsPage';
 import GradebookPage from './features/grades/GradebookPage';
+import CertificatesPage from './features/certificates/CertificatesPage';
+import VerifyPage from './features/certificates/VerifyPage';
 import { PublicBranchesPage, PublicCoursesPage } from './features/public/PublicPages';
 import LeadForm from './features/public/LeadForm';
 import PlacementTestPage from './features/public/PlacementTestPage';
@@ -128,6 +130,7 @@ function PortalIndex() {
         <p className="mt-1 text-sm text-muted">Khu vực dành cho học viên và giảng viên trên thiết bị di động.</p>
       </section>
       <PortalPlaceholder title="Buổi học hôm nay" description="Thẻ buổi học và nút điểm danh QR sẽ được nối ở lát dọc Học vụ." />
+      {user.permissions.includes('certificate.view') && <Link to="/portal/certificates" className="flex min-h-12 items-center justify-between rounded-lg border border-line bg-white px-4 text-sm font-medium text-brand">Chứng chỉ hoàn thành <span aria-hidden="true">→</span></Link>}
       {fallback === '/admin' && <NavigatorHint />}
     </div>
   );
@@ -152,6 +155,7 @@ export default function App() {
           <Route path="/courses" element={<PublicCoursesPage />} />
           <Route path="/branches" element={<PublicBranchesPage />} />
           <Route path="/placement-test" element={<PlacementTestPage />} />
+          <Route path="/verify/:code" element={<VerifyPage />} />
         </Route>
         <Route path="/login" element={<LoginPage />} />
         <Route
@@ -223,6 +227,7 @@ export default function App() {
           <Route path="/erp/lms" element={<RequirePermission permission="lms.view"><LmsPage /></RequirePermission>} />
           <Route path="/erp/exams" element={<RequirePermission permission="lms.view"><ExamsPage /></RequirePermission>} />
           <Route path="/erp/grades" element={<RequirePermission permission="lms.view"><GradebookPage /></RequirePermission>} />
+          <Route path="/erp/certificates" element={<RequirePermission permission="certificate.view"><CertificatesPage /></RequirePermission>} />
           <Route
             path="/erp/students"
             element={
@@ -248,6 +253,7 @@ export default function App() {
           <Route path="/portal/lms" element={<RequirePermission permission="lms.view"><LmsPage /></RequirePermission>} />
           <Route path="/portal/exams" element={<RequirePermission permission="lms.view"><ExamsPage /></RequirePermission>} />
           <Route path="/portal/grades" element={<RequirePermission permission="lms.view"><GradebookPage /></RequirePermission>} />
+          <Route path="/portal/certificates" element={<RequirePermission permission="certificate.view"><CertificatesPage /></RequirePermission>} />
           <Route path="/portal/profile" element={<PortalPlaceholder title="Cá nhân" description="Thông tin tài khoản và bảo mật của bạn." />} />
         </Route>
         <Route path="/dashboard" element={<RequireAuth><AuthenticatedIndex /></RequireAuth>} />
