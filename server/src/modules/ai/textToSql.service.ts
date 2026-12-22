@@ -5,6 +5,7 @@ import type { AuthContext } from '../../middlewares/auth';
 import { AppError } from '../../utils/apiResponse';
 import { requestAiText } from '../../utils/aiClient';
 import { validateAiSql } from './sqlGuard';
+import { redactSqlForLog, safeLogError, safePromptSummary } from '../../utils/aiLog';
 
 export const SAMPLE_QUESTIONS = [
   'Tháng này còn những học viên nào quá hạn đóng học phí và tổng công nợ là bao nhiêu?',
@@ -61,18 +62,25 @@ function chartFor(rows: Row[], sql: string): ChartSuggestion {
   if (rows.length <= 6 && /rate|pct|status|cost|profit/i.test(yKey)) return { type: 'pie', xKey, yKey, label: `Tỷ trọng ${yKey} theo ${xKey}` };
   return { type: 'bar', xKey, yKey, label: `${yKey} theo ${xKey}` };
 }
-function assertCanUse(ctx: AuthContext) { if (!ctx.permissions.has('system.manage') && !ctx.permissions.has('ai.text_to_sql')) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền sử dụng Trợ lý AI Text-to-SQL'); }
+function assertCanUse(ctx: AuthContext) {
+  // The views expose chain-wide student and finance data. Until branch-filtered views exist,
+  // only chain administrators may execute arbitrary natural-language queries.
+  if (!ctx.permissions.has('system.manage')) {
+    throw new AppError(403, 'FORBIDDEN', 'Trợ lý Text-to-SQL hiện chỉ dành cho quản trị viên toàn chuỗi');
+  }
+}
 
 export function listSampleQuestions() { return SAMPLE_QUESTIONS.map((question, index) => ({ id: index + 1, question })); }
 
 export async function askTextToSql(ctx: AuthContext, rawQuestion: string) {
   assertCanUse(ctx);
   const question = normalizeQuestion(rawQuestion);
+  const promptSummary = safePromptSummary('TEXT_TO_SQL', question, 'text_to_sql');
   const started = Date.now();
   const model = env.AI_MODEL_DEFAULT;
   const attemptLog = await requestAiText({ feature: 'TEXT_TO_SQL', userId: ctx.id, system: SYSTEM_PROMPT, prompt: `CÂU HỎI: ${question}\nHãy trả về một câu SQL đọc dữ liệu thật từ các view v_ai_*.`, timeoutMs: 15000, maxAttempts: 2, skipLog: true });
   if (!attemptLog.ok || !attemptLog.text) {
-    await prisma.aiQueryLog.create({ data: { userId: ctx.id, feature: 'TEXT_TO_SQL', model, promptSummary: question, status: attemptLog.reason === 'not_configured' ? 'ERROR' : 'ERROR', latencyMs: Date.now() - started, errorMessage: attemptLog.reason === 'not_configured' ? 'AI chưa được cấu hình' : 'Không sinh được SQL' } });
+    await prisma.aiQueryLog.create({ data: { userId: ctx.id, feature: 'TEXT_TO_SQL', model, promptSummary, status: attemptLog.reason === 'not_configured' ? 'ERROR' : 'ERROR', latencyMs: Date.now() - started, errorMessage: attemptLog.reason === 'not_configured' ? 'AI chưa được cấu hình' : 'Không sinh được SQL' } });
     return { available: false, message: 'Trợ lý AI chưa được cấu hình hoặc tạm thời không khả dụng. Vui lòng thử lại sau.', sql: null, columns: [] as string[], rows: [] as Row[], chart: { type: 'table', xKey: null, yKey: null, label: 'Chưa có dữ liệu' } as ChartSuggestion, samples: listSampleQuestions(), total: 0 };
   }
   const generated = normalizeSql(attemptLog.text);
@@ -88,7 +96,7 @@ export async function askTextToSql(ctx: AuthContext, rawQuestion: string) {
       }, { timeout: 6000, maxWait: 2000, isolationLevel: 'ReadCommitted' });
       const rows = safeRows(rawRows);
       const columns = columnsOf(rows);
-      await prisma.aiQueryLog.create({ data: { userId: ctx.id, feature: 'TEXT_TO_SQL', model, promptSummary: question, generatedSql: checked.sql, status: 'SUCCESS', latencyMs: Date.now() - started } });
+      await prisma.aiQueryLog.create({ data: { userId: ctx.id, feature: 'TEXT_TO_SQL', model, promptSummary, generatedSql: redactSqlForLog(checked.sql), status: 'SUCCESS', latencyMs: Date.now() - started } });
       return { available: true, message: `Đã truy vấn ${rows.length} dòng từ dữ liệu thật.`, sql: checked.sql, columns, rows, chart: chartFor(rows, checked.sql), samples: listSampleQuestions(), total: rawRows.length };
     } finally {
       await readonly.$disconnect().catch(() => undefined);
@@ -96,7 +104,7 @@ export async function askTextToSql(ctx: AuthContext, rawQuestion: string) {
   } catch (error) {
     const blocked = error instanceof AppError && error.code === 'AI_SQL_BLOCKED';
     const message = error instanceof AppError ? error.message : 'Truy vấn AI thất bại hoặc vượt quá thời gian cho phép.';
-    await prisma.aiQueryLog.create({ data: { userId: ctx.id, feature: 'TEXT_TO_SQL', model, promptSummary: question, generatedSql: generated.slice(0, 4000), status: blocked ? 'BLOCKED' : 'ERROR', latencyMs: Date.now() - started, errorMessage: message.slice(0, 300) } });
+    await prisma.aiQueryLog.create({ data: { userId: ctx.id, feature: 'TEXT_TO_SQL', model, promptSummary, generatedSql: redactSqlForLog(generated), status: blocked ? 'BLOCKED' : 'ERROR', latencyMs: Date.now() - started, errorMessage: safeLogError(message) } });
     if (blocked) throw error;
     return { available: false, message, sql: blocked ? null : generated, columns: [] as string[], rows: [] as Row[], chart: { type: 'table', xKey: null, yKey: null, label: 'Chưa có dữ liệu' } as ChartSuggestion, samples: listSampleQuestions(), total: 0 };
   }

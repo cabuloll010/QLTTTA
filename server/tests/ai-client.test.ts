@@ -43,7 +43,7 @@ describe('Lát 6.1 — AI client wrapper an toàn', () => {
   const schema = z.object({ answer: z.string().min(1) });
   const base = {
     system: 'Trả lời tiếng Việt.',
-    prompt: `Câu hỏi kiểm thử ${runKey}`,
+    prompt: `Câu hỏi kiểm thử ${runKey} secret-prompt-marker`,
     fallback: { answer: 'Tạm thời chưa có kết quả' },
     schema,
   };
@@ -57,7 +57,9 @@ describe('Lát 6.1 — AI client wrapper an toàn', () => {
     const log = await prisma.aiQueryLog.findFirst({ where: { feature: `${feature}_OK` }, orderBy: { createdAt: 'desc' } });
     expect(log).toMatchObject({ status: 'SUCCESS', model: 'bee-tok/deepseek-v4.1-flash-1214', promptTokens: 12, completionTokens: 8 });
     expect(log?.latencyMs).toBeGreaterThanOrEqual(0);
-    expect(log?.promptSummary).toContain(runKey);
+    expect(log?.promptSummary).toContain('promptLength=');
+    expect(log?.promptSummary).toContain('promptHash=');
+    expect(log?.promptSummary).not.toContain('secret-prompt-marker');
   });
 
   it('retry 1 lần với thông báo sửa format khi JSON sai schema, sau đó dùng fallback', async () => {

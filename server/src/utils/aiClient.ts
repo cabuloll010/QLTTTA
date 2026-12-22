@@ -3,6 +3,7 @@ import { z, type ZodType } from 'zod';
 import { env } from '../config/env';
 import { prisma } from '../config/prisma';
 import { logger } from '../config/logger';
+import { safeLogError, safePromptSummary } from './aiLog';
 
 let client: OpenAI | null = null;
 
@@ -28,7 +29,7 @@ export interface AiJsonInput<T> {
 /** Shared AI gateway client. Provider output is untrusted and is validated before use. */
 export async function requestAiJson<T>(input: AiJsonInput<T>): Promise<AiResult<T>> {
   const model = input.model ?? env.AI_MODEL_DEFAULT;
-  const summary = input.prompt.replace(/\s+/g, ' ').slice(0, 500);
+  const summary = safePromptSummary(input.feature, input.prompt);
   const started = Date.now();
   let status = 'ERROR';
   let errorMessage: string | undefined;
@@ -79,7 +80,7 @@ export async function requestAiJson<T>(input: AiJsonInput<T>): Promise<AiResult<
         const message = error instanceof Error ? error.message : '';
         const isTimeout = name === 'APIConnectionTimeoutError' || name === 'TimeoutError' || /timeout|timed out/i.test(message);
         status = isTimeout ? 'TIMEOUT' : 'ERROR';
-        errorMessage = message.slice(0, 300) || 'Lỗi nhà cung cấp AI';
+        errorMessage = safeLogError(message) || 'Lỗi nhà cung cấp AI';
         if (attempt + 1 >= (input.maxAttempts ?? 2)) break;
       }
     }
@@ -119,7 +120,7 @@ export interface TextCompletionResult {
 /** Text completion for SQL generation; never executes the returned text. */
 export async function requestAiText(input: TextCompletionInput): Promise<TextCompletionResult> {
   const model = env.AI_MODEL_DEFAULT;
-  const summary = input.prompt.replace(/\s+/g, ' ').slice(0, 500);
+  const summary = safePromptSummary(input.feature, input.prompt);
   const started = Date.now();
   let status = 'ERROR';
   let errorMessage: string | undefined;
@@ -153,7 +154,7 @@ export async function requestAiText(input: TextCompletionInput): Promise<TextCom
         const message = error instanceof Error ? error.message : '';
         const isTimeout = name === 'APIConnectionTimeoutError' || name === 'TimeoutError' || /timeout|timed out/i.test(message);
         status = isTimeout ? 'TIMEOUT' : 'ERROR';
-        errorMessage = message.slice(0, 300) || 'Lỗi nhà cung cấp AI';
+        errorMessage = safeLogError(message) || 'Lỗi nhà cung cấp AI';
       }
     }
     return { ok: false, reason: 'provider_error' };

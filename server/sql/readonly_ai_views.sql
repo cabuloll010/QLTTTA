@@ -192,9 +192,43 @@ BEGIN
 END
 $$;
 
+-- Force the least-privileged attributes even when the role already exists.
+ALTER ROLE ai_readonly NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+
+-- Remove any role membership that could widen privileges or let another role inherit this login.
+DO $$
+DECLARE membership RECORD;
+BEGIN
+  FOR membership IN
+    SELECT parent.rolname AS granted_role
+    FROM pg_auth_members m
+    JOIN pg_roles parent ON parent.oid = m.roleid
+    JOIN pg_roles member ON member.oid = m.member
+    WHERE member.rolname = 'ai_readonly'
+  LOOP
+    EXECUTE format('REVOKE %I FROM ai_readonly', membership.granted_role);
+  END LOOP;
+
+  FOR membership IN
+    SELECT member.rolname AS member_role
+    FROM pg_auth_members m
+    JOIN pg_roles parent ON parent.oid = m.roleid
+    JOIN pg_roles member ON member.oid = m.member
+    WHERE parent.rolname = 'ai_readonly'
+  LOOP
+    EXECUTE format('REVOKE ai_readonly FROM %I', membership.member_role);
+  END LOOP;
+END
+$$;
+
 REVOKE ALL ON SCHEMA public FROM ai_readonly;
 GRANT USAGE ON SCHEMA public TO ai_readonly;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ai_readonly;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM ai_readonly;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM ai_readonly;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM ai_readonly;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM ai_readonly;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM ai_readonly;
 
 GRANT SELECT ON
   v_ai_overdue_tuition,

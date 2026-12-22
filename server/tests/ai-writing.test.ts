@@ -146,6 +146,9 @@ describe('Lát 6.4 — AI chấm nháp Writing', () => {
     expect(stored?.aiDraftFeedback).not.toBeNull();
     const log = await prisma.aiQueryLog.findFirst({ where: { userId: teacherUserId, feature: 'WRITING_DRAFT' }, orderBy: { createdAt: 'desc' } });
     expect(log?.status).toBe('SUCCESS');
+    expect(log?.promptSummary).toContain('feature=WRITING_DRAFT');
+    expect(log?.promptSummary).not.toContain('I go to school yesterday');
+    expect(log?.promptSummary).not.toContain('favorite place');
     expect(createMock).toHaveBeenCalledTimes(1);
   });
 

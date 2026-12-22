@@ -6,6 +6,7 @@ import { env } from '../../config/env';
 import type { AuthContext } from '../../middlewares/auth';
 import { AppError } from '../../utils/apiResponse';
 import { createEmbedding, requestAiJson } from '../../utils/aiClient';
+import { safePromptSummary } from '../../utils/aiLog';
 import { metaFromRequest } from '../audit/audit.service';
 import type { KnowledgeCreateInput, KnowledgeListQuery, KnowledgeUpdateInput } from './ai.schema';
 
@@ -133,7 +134,7 @@ export async function ragChat(ctx: AuthContext, question: string) {
   assertQuery(ctx);
   const selected = await retrieveDocuments(question);
   if (selected.length === 0) {
-    await prisma.aiQueryLog.create({ data: { userId: ctx.id, feature: 'CHATBOT_RAG', model: env.AI_MODEL_DEFAULT, promptSummary: question.slice(0, 500), status: 'SUCCESS', latencyMs: 0 } });
+    await prisma.aiQueryLog.create({ data: { userId: ctx.id, feature: 'CHATBOT_RAG', model: env.AI_MODEL_DEFAULT, promptSummary: safePromptSummary('CHATBOT_RAG', question, 'rag_retrieval'), status: 'SUCCESS', latencyMs: 0 } });
     return {
       answer: 'Tôi chưa tìm thấy tài liệu phù hợp để trả lời câu hỏi này. Vui lòng liên hệ tư vấn viên hoặc giáo vụ để được xác nhận.',
       sources: [] as Array<{ id: string; title: string; category: string }>,

@@ -100,11 +100,15 @@ describe('Lát 6.2 — Chatbot RAG và quản trị tài liệu tri thức', () 
     expect(createMock).toHaveBeenCalledTimes(1);
     const queryLog = await prisma.aiQueryLog.findFirst({ where: { userId: (await prisma.user.findUnique({ where: { email: email('student') }, select: { id: true } }))?.id, feature: 'CHATBOT_RAG' }, orderBy: { createdAt: 'desc' } });
     expect(queryLog?.status).toBe('SUCCESS');
+    expect(queryLog?.promptSummary).toContain('promptHash=');
+    expect(queryLog?.promptSummary).not.toContain('Theo mã chính sách');
 
     const missing = await request(api).post('/api/ai/chat').set(auth(studentToken)).send({ question: `zzz${key.toLowerCase()} qqqxyz mmm` });
     expect(missing.status).toBe(200);
     expect(missing.body.data.sources).toEqual([]);
     expect(missing.body.data.answer).toContain('chưa tìm thấy tài liệu');
+    const missingLog = await prisma.aiQueryLog.findFirst({ where: { userId: (await prisma.user.findUnique({ where: { email: email('student') }, select: { id: true } }))?.id, feature: 'CHATBOT_RAG' }, orderBy: { createdAt: 'desc' } });
+    expect(missingLog?.promptSummary).not.toContain(key.toLowerCase());
     expect((await request(api).post('/api/ai/chat').set(auth(studentToken)).send({ question: 'x' })).status).toBe(400);
     const audit = await prisma.auditLog.findFirst({ where: { entity: 'KnowledgeDocument', entityId: activeId, action: 'AI_KNOWLEDGE_UPDATED' } });
     expect(audit).not.toBeNull();
