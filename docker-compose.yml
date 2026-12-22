@@ -42,13 +42,20 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      # Trong mạng compose phải trỏ tới service db/redis, không dùng localhost của máy host.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-meridian}:${POSTGRES_PASSWORD:-meridian_dev_password}@db:5432/${POSTGRES_DB:-meridian_erp}?schema=public
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+      ENABLE_DEMO_LOGIN: "false"
+      CORS_ORIGIN: ${PUBLIC_APP_URL:-http://localhost:5173}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:5173}
+    command: sh -c "npx prisma migrate deploy && node dist/src/server.js"
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
-    ports:
-      - "4000:4000"
     volumes:
       - uploads:/app/uploads
 
