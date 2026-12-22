@@ -5,7 +5,9 @@ import { createKnowledge, deleteKnowledge, listKnowledge, ragChat, updateKnowled
 import { askTextToSql, listSampleQuestions } from './textToSql.service';
 import { draftWritingFeedback } from './writing.service';
 import { generateQuestions } from './questionGen.service';
+import { ocrAttendanceSheet, ocrPaymentReceipt } from './ocr.service';
 import type { KnowledgeCreateInput, KnowledgeListQuery, KnowledgeUpdateInput, QuestionGenInput } from './ai.schema';
+import type { VerifiedUpload } from '../../middlewares/upload';
 
 function ctx(req: Request): AuthContext {
   if (!req.auth) throw new Error('AI controller requires authentication');
@@ -46,4 +48,10 @@ export async function writingDraftController(req: Request, res: Response) {
 }
 export async function questionGenController(req: Request, res: Response) {
   sendSuccess(res, await generateQuestions(ctx(req), req.body as QuestionGenInput, req), undefined, 201);
+}
+export async function receiptOcrController(req: Request, res: Response) {
+  sendSuccess(res, await ocrPaymentReceipt(ctx(req), param(req, 'paymentId'), req.verifiedUpload as VerifiedUpload, req));
+}
+export async function attendanceOcrController(req: Request, res: Response) {
+  sendSuccess(res, await ocrAttendanceSheet(ctx(req), req.verifiedUpload as VerifiedUpload, req), undefined, 201);
 }

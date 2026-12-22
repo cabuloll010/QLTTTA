@@ -1,9 +1,11 @@
 import { Router } from 'express';
+import { AppError } from '../../utils/apiResponse';
 import { authenticate } from '../../middlewares/auth';
 import { asyncHandler } from '../../middlewares/errorHandler';
 import { requireAnyPermission, requirePermission } from '../../middlewares/rbac';
 import { validateBody } from '../../middlewares/validate';
 import { validateQuery } from '../../middlewares/validateQuery';
+import { uploadSingleFile, verifyUploadedFile } from '../../middlewares/upload';
 import {
   chatController,
   knowledgeCreateController,
@@ -14,8 +16,10 @@ import {
   textToSqlSamplesController,
   writingDraftController,
   questionGenController,
+  receiptOcrController,
+  attendanceOcrController,
 } from './ai.controller';
-import { chatSchema, knowledgeCreateSchema, knowledgeListSchema, knowledgeUpdateSchema, questionGenSchema, textToSqlSchema, writingDraftSchema } from './ai.schema';
+import { chatSchema, knowledgeCreateSchema, knowledgeListSchema, knowledgeUpdateSchema, questionGenSchema, textToSqlSchema, writingDraftSchema, ocrSchema } from './ai.schema';
 
 export const aiRouter = Router();
 aiRouter.use(authenticate);
@@ -174,3 +178,52 @@ aiRouter.post('/writing-draft', requireAnyPermission(['ai.writing_assist', 'lms.
  *       403: { description: FORBIDDEN }
  */
 aiRouter.post('/questions/generate', requireAnyPermission(['ai.question_gen', 'lms.manage_exam', 'system.manage']), validateBody(questionGenSchema), asyncHandler(questionGenController));
+
+/**
+ * @openapi
+ * /api/ai/ocr/payments/{paymentId}:
+ *   post:
+ *     summary: OCR biên lai chuyển khoản vào nháp, không xác nhận thanh toán
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters: [{ in: path, name: paymentId, required: true, schema: { type: string, format: uuid } }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+ *     responses:
+ *       200: { description: OCR draft requiring accountant review }
+ *       400: { description: INVALID_FILE_TYPE / VALIDATION_ERROR }
+ *       403: { description: FORBIDDEN }
+ *       413: { description: FILE_TOO_LARGE }
+ */
+aiRouter.post('/ocr/payments/:paymentId', requireAnyPermission(['ai.ocr', 'system.manage']), uploadSingleFile, asyncHandler(async (req, res) => {
+  const parsed = ocrSchema.safeParse({ kind: 'PAYMENT_RECEIPT', paymentId: req.params.paymentId });
+  if (!parsed.success) throw new AppError(400, 'VALIDATION_ERROR', 'Mã giao dịch không hợp lệ');
+  req.verifiedUpload = await verifyUploadedFile(req.file);
+  await receiptOcrController(req, res);
+}));
+
+/**
+ * @openapi
+ * /api/ai/ocr/attendance:
+ *   post:
+ *     summary: OCR phiếu điểm danh giấy thành bản nháp, không ghi Attendance
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+ *     responses:
+ *       201: { description: Attendance OCR draft for manual review }
+ *       400: { description: INVALID_FILE_TYPE / VALIDATION_ERROR }
+ *       403: { description: FORBIDDEN }
+ *       413: { description: FILE_TOO_LARGE }
+ */
+aiRouter.post('/ocr/attendance', requireAnyPermission(['ai.ocr', 'system.manage']), uploadSingleFile, asyncHandler(async (req, res) => {
+  req.verifiedUpload = await verifyUploadedFile(req.file);
+  await attendanceOcrController(req, res);
+}));

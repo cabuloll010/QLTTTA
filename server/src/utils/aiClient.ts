@@ -22,6 +22,7 @@ export interface AiJsonInput<T> {
   timeoutMs?: number;
   model?: string;
   maxAttempts?: number;
+  imageData?: Array<{ dataUrl: string; detail?: 'low' | 'high' | 'auto' }>;
 }
 
 /** Shared AI gateway client. Provider output is untrusted and is validated before use. */
@@ -52,7 +53,12 @@ export async function requestAiJson<T>(input: AiJsonInput<T>): Promise<AiResult<
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: input.system },
-            { role: 'user', content: attempt === 0 ? input.prompt : `${input.prompt}\n\nLần trước JSON không hợp lệ. Hãy trả về JSON đúng schema, không thêm giải thích.` },
+            { role: 'user', content: input.imageData?.length
+              ? [
+                  { type: 'text', text: attempt === 0 ? input.prompt : `${input.prompt}\n\nLần trước JSON không hợp lệ. Hãy trả về JSON đúng schema, không thêm giải thích.` },
+                  ...input.imageData.map((image) => ({ type: 'image_url' as const, image_url: { url: image.dataUrl, detail: image.detail ?? 'high' } })),
+                ]
+              : attempt === 0 ? input.prompt : `${input.prompt}\n\nLần trước JSON không hợp lệ. Hãy trả về JSON đúng schema, không thêm giải thích.` },
           ],
         }, { timeout: input.timeoutMs ?? 25000 });
         promptTokens = response.usage?.prompt_tokens;

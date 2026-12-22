@@ -42,6 +42,14 @@ export const optionalSingleFile: RequestHandler = (req, res, next) => {
   next();
 };
 
+declare global {
+  namespace Express {
+    interface Request {
+      verifiedUpload?: VerifiedUpload;
+    }
+  }
+}
+
 export interface VerifiedUpload {
   buffer: Buffer;
   size: number;
