@@ -81,9 +81,9 @@ const STATUS_LABEL: Record<LeadStatus, string> = {
 };
 const STATUS_STYLE: Record<LeadStatus, string> = {
   NEW: 'bg-slate-100 text-slate-700',
-  CONTACTED: 'bg-blue-50 text-blue-800',
+  CONTACTED: 'bg-sky-50 text-sky-700',
   TEST_SCHEDULED: 'bg-warning-soft text-warning',
-  TESTED: 'bg-teal-50 text-teal-800',
+  TESTED: 'bg-emerald-50 text-emerald-700',
   ENROLLED: 'bg-success-soft text-success',
   LOST: 'bg-danger-soft text-danger',
 };
@@ -378,7 +378,7 @@ export default function LeadPipelinePage() {
             aria-label={`Tư vấn viên của ${row.original.fullName}`}
             value={row.original.counselor?.id ?? ''}
             onChange={(event) => setLeadField(row.original.id, { counselorId: event.target.value || null })}
-            className="max-w-44 rounded-md border border-line bg-white px-2 py-1.5 text-xs text-ink"
+            className="max-w-44 rounded-lg border border-line bg-white px-2 py-1.5 text-xs text-ink"
           >
             <option value="">Chưa gán</option>
             {counselors.map((counselor) => (
@@ -401,7 +401,7 @@ export default function LeadPipelinePage() {
             aria-label={`Trạng thái của ${row.original.fullName}`}
             value={row.original.status}
             onChange={(event) => setLeadField(row.original.id, { status: event.target.value as LeadStatus })}
-            className="rounded-md border border-line bg-white px-2 py-1.5 text-xs text-ink"
+            className="rounded-lg border border-line bg-white px-2 py-1.5 text-xs text-ink"
           >
             {STATUSES.map((item) => (
               <option key={item} value={item}>
@@ -480,7 +480,7 @@ export default function LeadPipelinePage() {
         <button
           type="button"
           onClick={() => void leadsQuery.refetch()}
-          className="inline-flex items-center justify-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-xs font-medium text-muted hover:bg-slate-50"
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-xs font-medium text-muted hover:bg-slate-50"
         >
           <RefreshCw size={14} strokeWidth={1.75} /> Làm mới
         </button>
@@ -509,7 +509,7 @@ export default function LeadPipelinePage() {
         </div>
       )}
 
-      <section className="mb-4 rounded-lg border border-line bg-white p-4">
+      <section className="mb-4 rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-4">
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
           <Search size={15} strokeWidth={1.75} className="text-muted" /> Bộ lọc Lead
         </div>
@@ -536,7 +536,7 @@ export default function LeadPipelinePage() {
               aria-label="Trạng thái Lead"
               value={status}
               onChange={(event) => setFilter('status', event.target.value)}
-              className="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand"
+              className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand"
             >
               <option value="">Tất cả trạng thái</option>
               {STATUSES.map((item) => (
@@ -552,7 +552,7 @@ export default function LeadPipelinePage() {
               aria-label="Nguồn Lead"
               value={source}
               onChange={(event) => setFilter('source', event.target.value)}
-              className="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand"
+              className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand"
             >
               <option value="">Tất cả nguồn</option>
               {Object.entries(SOURCE_LABEL).map(([key, label]) => (
@@ -569,7 +569,7 @@ export default function LeadPipelinePage() {
                 aria-label="Tư vấn viên"
                 value={counselorId}
                 onChange={(event) => setFilter('counselorId', event.target.value)}
-                className="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand"
+                className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand"
               >
                 <option value="">Tất cả tư vấn viên</option>
                 {counselors.map((counselor) => (
@@ -587,7 +587,7 @@ export default function LeadPipelinePage() {
                 aria-label="Chi nhánh Lead"
                 value={branchId}
                 onChange={(event) => setFilter('branchId', event.target.value)}
-                className="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand"
+                className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand"
               >
                 <option value="">Tất cả chi nhánh</option>
                 {branches.map((branch) => (
@@ -608,7 +608,7 @@ export default function LeadPipelinePage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-lg border border-line bg-white">
+      <section className="overflow-hidden rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)]">
         <div className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold">Khách hàng tiềm năng</h2>
@@ -681,7 +681,7 @@ export default function LeadPipelinePage() {
               </thead>
               <tbody className="divide-y divide-line">
                 {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id} className="align-top hover:bg-slate-50/70">
+                  <tr key={row.id} className="align-top transition-colors hover:bg-blue-50/40">
                     {row.getVisibleCells().map((cell) => (
                       <td key={cell.id} className="px-4 py-3">
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -698,7 +698,7 @@ export default function LeadPipelinePage() {
               {STATUSES.map((column) => {
                 const items = leads.filter((lead) => lead.status === column);
                 return (
-                  <section key={column} className="min-w-0 rounded-lg border border-line bg-white">
+                  <section key={column} className="min-w-0 rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)]">
                     <header className="flex items-center justify-between border-b border-line px-3 py-2.5">
                       <h3 className="text-xs font-semibold">{STATUS_LABEL[column]}</h3>
                       <span className="tabular-nums text-[11px] text-muted">
@@ -710,7 +710,7 @@ export default function LeadPipelinePage() {
                         <p className="py-5 text-center text-[11px] text-muted">Không có Lead</p>
                       ) : (
                         items.map((lead) => (
-                          <article key={lead.id} className="rounded-md border border-line bg-white p-3 hover:border-slate-300">
+                          <article key={lead.id} className="rounded-lg border border-line bg-white p-3 hover:border-slate-300">
                             <button
                               type="button"
                               onClick={() => setParam('leadId', lead.id)}
@@ -743,7 +743,7 @@ export default function LeadPipelinePage() {
                                 onChange={(event) =>
                                   setLeadField(lead.id, { status: event.target.value as LeadStatus })
                                 }
-                                className="mt-2 h-8 w-full rounded-md border border-line bg-white px-2 text-[11px] text-ink"
+                                className="mt-2 h-8 w-full rounded-lg border border-line bg-white px-2 text-[11px] text-ink"
                               >
                                 {STATUSES.map((item) => (
                                   <option key={item} value={item}>
@@ -897,7 +897,7 @@ export default function LeadPipelinePage() {
                           onChange={(event) =>
                             setLeadField(detail.id, { status: event.target.value as LeadStatus })
                           }
-                          className="ml-2 rounded-md border border-line bg-white px-2 py-2 text-xs text-ink"
+                          className="ml-2 rounded-lg border border-line bg-white px-2 py-2 text-xs text-ink"
                         >
                           {STATUSES.map((item) => (
                             <option key={item} value={item}>
@@ -916,7 +916,7 @@ export default function LeadPipelinePage() {
                           onChange={(event) =>
                             setLeadField(detail.id, { counselorId: event.target.value || null })
                           }
-                          className="ml-2 max-w-48 rounded-md border border-line bg-white px-2 py-2 text-xs text-ink"
+                          className="ml-2 max-w-48 rounded-lg border border-line bg-white px-2 py-2 text-xs text-ink"
                         >
                           <option value="">Chưa gán</option>
                           {counselors.map((counselor) => (
@@ -936,7 +936,7 @@ export default function LeadPipelinePage() {
                           onChange={(event) => {
                             if (event.target.value) setLeadField(detail.id, { branchId: event.target.value });
                           }}
-                          className="ml-2 max-w-52 rounded-md border border-line bg-white px-2 py-2 text-xs text-ink"
+                          className="ml-2 max-w-52 rounded-lg border border-line bg-white px-2 py-2 text-xs text-ink"
                         >
                           {!detail.branch && (
                             <option value="" disabled>
@@ -971,7 +971,7 @@ export default function LeadPipelinePage() {
                             onChange={(event) =>
                               setActivityType(event.target.value as 'CALL' | 'EMAIL' | 'NOTE')
                             }
-                            className="mt-1 h-9 w-full rounded-md border border-line bg-white px-2 text-xs text-ink"
+                            className="mt-1 h-9 w-full rounded-lg border border-line bg-white px-2 text-xs text-ink"
                           >
                             <option value="CALL">Cuộc gọi</option>
                             <option value="EMAIL">Email</option>
@@ -984,7 +984,7 @@ export default function LeadPipelinePage() {
                             type="datetime-local"
                             value={nextStep}
                             onChange={(event) => setNextStep(event.target.value)}
-                            className="mt-1 h-9 w-full rounded-md border border-line bg-white px-2 text-xs text-ink"
+                            className="mt-1 h-9 w-full rounded-lg border border-line bg-white px-2 text-xs text-ink"
                           />
                         </label>
                       </div>
@@ -997,7 +997,7 @@ export default function LeadPipelinePage() {
                           rows={3}
                           value={activityContent}
                           onChange={(event) => setActivityContent(event.target.value)}
-                          className="mt-1 w-full rounded-md border border-line bg-white px-3 py-2 text-xs text-ink outline-none focus:border-brand"
+                          className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink outline-none focus:border-brand"
                           placeholder="Tóm tắt nội dung trao đổi…"
                         />
                       </label>

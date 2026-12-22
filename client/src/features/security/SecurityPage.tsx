@@ -152,7 +152,7 @@ export default function SecurityPage() {
           <h1 className="text-[22px] font-semibold tracking-tight">Trung tâm An toàn &amp; Giám sát</h1>
           <p className="mt-1 text-sm text-muted">Nhật ký kiểm toán và phiên đăng nhập, có kiểm soát quyền truy cập.</p>
         </div>
-        <div className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-xs text-muted">
+        <div className="flex items-center gap-2 rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] px-3 py-2 text-xs text-muted">
           <Shield size={15} strokeWidth={1.75} className="text-accent" />
           AuditLog chỉ đọc
         </div>
@@ -169,15 +169,15 @@ export default function SecurityPage() {
         </button>
       </div>
 
-      {message && <div role="status" className="mb-4 flex items-center justify-between rounded-md border border-line bg-white px-4 py-3 text-sm"><span>{message}</span><button onClick={() => setMessage('')} aria-label="Đóng thông báo"><X size={16} /></button></div>}
+      {message && <div role="status" className="mb-4 flex items-center justify-between rounded-lg border border-line bg-white px-4 py-3 text-sm"><span>{message}</span><button onClick={() => setMessage('')} aria-label="Đóng thông báo"><X size={16} /></button></div>}
 
       {tab === 'audit' ? (
         <>
-          <section className="mb-4 rounded-lg border border-line bg-white p-4">
+          <section className="mb-4 rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-4">
             <div className="mb-3 flex items-center gap-2 text-sm font-semibold"><Filter size={15} strokeWidth={1.75} className="text-muted" /> Bộ lọc nhật ký</div>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(180px,1.3fr)_minmax(160px,1fr)_150px_150px_auto]">
               <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted">Người thực hiện
-                <select value={actorId} onChange={(event) => updateParam('actorId', event.target.value)} className="h-10 w-full min-w-0 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand">
+                <select value={actorId} onChange={(event) => updateParam('actorId', event.target.value)} className="h-10 w-full min-w-0 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand">
                   <option value="">Tất cả người dùng</option>
                   {actors.map((actor) => <option key={actor.id} value={actor.id}>{actor.fullName} · {actor.email}</option>)}
                 </select>
@@ -191,7 +191,7 @@ export default function SecurityPage() {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-lg border border-line bg-white">
+          <section className="overflow-hidden rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)]">
             <div className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div><h2 className="text-sm font-semibold">Nhật ký hoạt động</h2><p className="mt-0.5 text-xs text-muted">{auditQuery.isLoading ? 'Đang tải dữ liệu…' : `${new Intl.NumberFormat('vi-VN').format(total)} bản ghi`}</p></div>
               <button onClick={() => void auditQuery.refetch()} className="inline-flex items-center justify-center gap-2 rounded-md border border-line px-3 py-2 text-xs font-medium text-muted hover:bg-slate-50"><RefreshCw size={14} strokeWidth={1.75} /> Làm mới</button>
@@ -212,7 +212,7 @@ export default function SecurityPage() {
                       <th className="px-4 py-3">IP</th><th className="px-4 py-3">Chi tiết</th>
                     </tr></thead>
                     <tbody className="divide-y divide-line">
-                      {items.map((item) => <tr key={item.id} className="align-top hover:bg-slate-50/70">
+                      {items.map((item) => <tr key={item.id} className="align-top transition-colors hover:bg-blue-50/40">
                         <td className="whitespace-nowrap px-4 py-3.5 tabular-nums text-muted">{formatDateTime(item.createdAt)}</td>
                         <td className="px-4 py-3.5"><div className="flex items-center gap-2"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600">{item.actor ? initials(item.actor.fullName) : '—'}</span><span><span className="block font-medium text-ink">{item.actor?.fullName ?? 'Hệ thống / đã xóa'}</span><span className="mt-0.5 block text-[10px] text-muted">{item.actor?.email ?? 'Không có người dùng'}</span></span></div></td>
                         <td className="px-4 py-3.5"><span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[10px] text-slate-700">{item.action}</span></td>
@@ -230,7 +230,7 @@ export default function SecurityPage() {
           </section>
         </>
       ) : (
-        <section className="overflow-hidden rounded-lg border border-line bg-white">
+        <section className="overflow-hidden rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)]">
           <div className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold">Phiên đăng nhập</h2><p className="mt-0.5 text-xs text-muted">{userId ? 'Đang xem phiên của người dùng được chọn' : 'Phiên của tài khoản hiện tại'} · token và hash không được trả về</p></div><button onClick={() => void sessionsQuery.refetch()} className="inline-flex items-center justify-center gap-2 rounded-md border border-line px-3 py-2 text-xs font-medium text-muted hover:bg-slate-50"><RefreshCw size={14} strokeWidth={1.75} /> Làm mới</button></div>
           {sessionsQuery.isLoading ? <SkeletonRows /> : sessionsQuery.isError ? <div className="flex flex-col items-center px-4 py-12 text-center"><AlertTriangle size={24} className="text-danger" /><p className="mt-3 text-sm font-medium">Không tải được phiên đăng nhập</p><p className="mt-1 text-xs text-muted">{sessionsQuery.error.message}</p><button onClick={() => void sessionsQuery.refetch()} className="mt-4 rounded-md bg-brand px-3 py-2 text-xs font-medium text-white">Thử lại</button></div> : sessions.length === 0 ? <div className="flex flex-col items-center px-4 py-12 text-center"><Clock3 size={25} className="text-slate-400" /><p className="mt-3 text-sm font-medium">Chưa có phiên đăng nhập</p><p className="mt-1 text-xs text-muted">Các phiên đã tạo sẽ xuất hiện tại đây.</p></div> : <div className="divide-y divide-line">{sessions.map((session) => <article key={session.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs font-medium text-ink">{session.ipAddress ?? 'IP chưa ghi nhận'}</span><StatusPill status={session.status} />{userId && <span className="inline-flex items-center gap-1 text-xs text-muted"><UserRound size={13} /> {session.user.fullName}</span>}</div><p className="mt-1 truncate text-xs text-muted">{session.userAgent ?? 'Thiết bị không rõ'} · Tạo {formatDateTime(session.createdAt)} · Hết hạn {formatDateTime(session.expiresAt)}</p><p className="mt-1 truncate font-mono text-[10px] text-slate-400">Mã phiên: {session.id}</p></div><button disabled={session.status !== 'ACTIVE'} onClick={() => void revoke(session.id)} className="shrink-0 rounded-md border border-danger/30 px-3 py-2 text-xs font-medium text-danger hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40">Thu hồi phiên</button></article>)}</div>}
         </section>

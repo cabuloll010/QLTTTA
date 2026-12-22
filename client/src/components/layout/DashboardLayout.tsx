@@ -300,30 +300,30 @@ export default function DashboardLayout() {
             >
               <Menu size={18} strokeWidth={1.75} />
             </button>
-            <span className="text-sm font-semibold text-ink">{activeTitle}</span>
+            <span className="min-w-0 truncate text-sm font-semibold text-ink">{activeTitle}</span>
           </div>
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-50 text-[10px] font-bold text-brand xl:hidden">{initials(user.fullName)}</span>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+            <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-50 text-[10px] font-bold text-brand sm:grid xl:hidden">{initials(user.fullName)}</span>
             <div className="hidden min-w-0 text-right xl:block">
               <p className="max-w-48 truncate text-[11px] font-semibold text-ink">{roleLabel(user.roles)}</p>
               {user.branchId && <p className="max-w-48 truncate text-[10px] text-muted">{branch.data?.data.branch.name ?? 'Đang tải chi nhánh…'}</p>}
             </div>
             <button
               onClick={() => setPaletteOpen(true)}
-              className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-xs text-muted hover:bg-slate-50"
+              className="inline-flex items-center gap-2 rounded-lg border border-line px-2 py-2 text-xs text-muted hover:bg-slate-50 sm:px-3"
               aria-label="Mở bảng lệnh nhanh Ctrl K"
             >
-              <Command size={14} strokeWidth={1.75} />
+              <Command size={15} strokeWidth={1.75} />
               <span className="hidden sm:inline">Tìm nhanh</span>
-              <kbd className="rounded border border-line bg-slate-50 px-1.5 py-0.5 font-mono text-[10px]">Ctrl K</kbd>
+              <kbd className="hidden rounded border border-line bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] md:inline">Ctrl K</kbd>
             </button>
-            {user.permissions.includes('notification.view') && <Link to="/support" aria-label={`Thông báo, ${notifications.data?.data.unreadCount ?? 0} chưa đọc`} className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-line text-muted hover:bg-slate-50"><Bell size={15} strokeWidth={1.75}/>{Boolean(notifications.data?.data.unreadCount) && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[9px] font-semibold text-white">{notifications.data?.data.unreadCount}</span>}</Link>}
+            {user.permissions.includes('notification.view') && <Link to="/support" aria-label={`Thông báo, ${notifications.data?.data.unreadCount ?? 0} chưa đọc`} className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-muted hover:bg-slate-50"><Bell size={15} strokeWidth={1.75}/>{Boolean(notifications.data?.data.unreadCount) && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[9px] font-semibold text-white">{notifications.data?.data.unreadCount}</span>}</Link>}
             <button
               onClick={() => void handleLogout()}
-              className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-xs font-medium text-muted hover:bg-slate-50"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-line px-2 text-xs font-medium text-muted hover:bg-slate-50 sm:px-3"
               aria-label="Đăng xuất"
             >
-              <LogOut size={14} strokeWidth={1.75} />
+              <LogOut size={15} strokeWidth={1.75} />
               <span className="hidden sm:inline">Đăng xuất</span>
             </button>
           </div>

@@ -164,7 +164,7 @@ export default function TimetablePage() {
         </div>
       </header>
 
-      <div className="flex flex-col gap-3 rounded-lg border border-line bg-white p-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-3 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -212,7 +212,7 @@ export default function TimetablePage() {
             aria-label="Lọc theo chi nhánh"
             value={branchId}
             onChange={(event) => setParam({ branchId: event.target.value })}
-            className="h-9 rounded-md border border-line bg-white px-2.5 text-xs text-ink outline-none focus:border-brand"
+            className="h-9 rounded-lg border border-line bg-white px-2.5 text-xs text-ink outline-none focus:border-brand"
           >
             <option value="">Chi nhánh của tôi</option>
             {branches.map((branch) => (
@@ -225,14 +225,14 @@ export default function TimetablePage() {
       {timetableQuery.isLoading ? (
         <SkeletonGrid />
       ) : timetableQuery.isError ? (
-        <section className="flex flex-col items-center rounded-lg border border-line bg-white px-4 py-12 text-center">
+        <section className="flex flex-col items-center rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] px-4 py-12 text-center">
           <AlertTriangle size={24} strokeWidth={1.75} className="text-danger" />
           <p className="mt-3 text-sm font-medium">Không tải được thời khóa biểu</p>
           <p className="mt-1 text-xs text-muted">{timetableQuery.error.message}</p>
           <button onClick={() => void timetableQuery.refetch()} className="mt-4 rounded-md bg-brand px-3 py-2 text-xs font-medium text-white">Thử lại</button>
         </section>
       ) : !hasAnything ? (
-        <section className="flex flex-col items-center rounded-lg border border-line bg-white px-4 py-12 text-center">
+        <section className="flex flex-col items-center rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] px-4 py-12 text-center">
           <CalendarDays size={25} strokeWidth={1.75} className="text-slate-400" />
           <p className="mt-3 text-sm font-medium">Chưa có buổi học nào trong khoảng này</p>
           <p className="mt-1 text-xs text-muted">Chuyển sang tuần hoặc tháng khác, hoặc đổi chi nhánh để xem lịch.</p>

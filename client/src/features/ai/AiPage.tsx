@@ -43,13 +43,13 @@ function ChatPanel() {
   });
   return (
     <div className="space-y-4">
-      <section className="rounded-lg border border-line bg-white p-4">
+      <section className="rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-4">
         <h2 className="text-sm font-semibold text-ink">Trợ lý hỏi đáp nội quy & khóa học</h2>
         <p className="mt-1 text-xs text-muted">Câu trả lời chỉ dựa trên tài liệu tri thức đang hoạt động và luôn kèm nguồn tham chiếu.</p>
         <form className="mt-4" onSubmit={(event) => { event.preventDefault(); const value = question.trim(); if (value.length >= 3) chat.mutate(value); }}>
           <label htmlFor="ai-question" className="text-xs font-medium text-muted">Câu hỏi của bạn</label>
           <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
-            <textarea id="ai-question" value={question} onChange={(event) => setQuestion(event.target.value)} rows={2} maxLength={2000} placeholder="Ví dụ: Học viên cần tham gia bao nhiêu phần trăm số buổi để được xét hoàn thành khóa?" className="min-h-11 flex-1 rounded-md border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand" />
+            <textarea id="ai-question" value={question} onChange={(event) => setQuestion(event.target.value)} rows={2} maxLength={2000} placeholder="Ví dụ: Học viên cần tham gia bao nhiêu phần trăm số buổi để được xét hoàn thành khóa?" className="min-h-11 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand" />
             <button type="submit" disabled={chat.isPending || question.trim().length < 3} className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-brand px-3 text-sm font-medium text-white disabled:opacity-50">
               <Send size={15} strokeWidth={1.75} /> {chat.isPending ? 'Đang tra cứu…' : 'Gửi câu hỏi'}
             </button>
@@ -57,16 +57,16 @@ function ChatPanel() {
         </form>
         {errorText && <p role="alert" className="mt-2 text-xs text-danger">{errorText}</p>}
       </section>
-      {chat.isPending && <div className="space-y-3 rounded-lg border border-line bg-white p-4"><div className="h-4 w-1/3 animate-pulse rounded bg-slate-100" /><div className="h-4 w-5/6 animate-pulse rounded bg-slate-100" /><div className="h-4 w-2/3 animate-pulse rounded bg-slate-100" /></div>}
+      {chat.isPending && <div className="space-y-3 rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-4"><div className="h-4 w-1/3 animate-pulse rounded bg-slate-100" /><div className="h-4 w-5/6 animate-pulse rounded bg-slate-100" /><div className="h-4 w-2/3 animate-pulse rounded bg-slate-100" /></div>}
       {turns.length === 0 && !chat.isPending ? (
-        <div className="rounded-lg border border-line bg-white px-4 py-10 text-center">
+        <div className="rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] px-4 py-10 text-center">
           <Bot className="mx-auto text-muted" size={22} strokeWidth={1.75} />
           <p className="mt-2 text-sm text-muted">Chưa có câu hỏi nào trong phiên này. Hãy thử hỏi về nội quy, học phí hoặc lịch khai giảng.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {turns.map((turn, index) => (
-            <article key={`${index}-${turn.question}`} className="rounded-lg border border-line bg-white p-4">
+            <article key={`${index}-${turn.question}`} className="rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-muted">Câu hỏi</p>
               <p className="mt-1 text-sm font-medium text-ink">{turn.question}</p>
               <p className="mt-3 text-xs font-medium uppercase tracking-wide text-muted">Trả lời</p>
@@ -93,7 +93,7 @@ function ResultChart({ chart, rows }: { chart: ChartSuggestion; rows: Array<Reco
   if (!chart.xKey || !chart.yKey || rows.length === 0) return null;
   const data = rows.slice(0, 12).map((row) => ({ label: String(row[chart.xKey as string] ?? ''), value: Number(row[chart.yKey as string]) || 0 }));
   return (
-    <div className="h-64 rounded-lg border border-line bg-white p-4">
+    <div className="h-64 rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-4">
       <p className="mb-2 text-xs font-medium text-muted">{chart.label}</p>
       <ResponsiveContainer width="100%" height="88%">
         {chart.type === 'line' ? (
@@ -137,7 +137,7 @@ function TextToSqlPanel() {
   function run(value: string) { setQuestion(value); ask.mutate(value); }
   return (
     <div className="space-y-4">
-      <section className="rounded-lg border border-line bg-white p-4">
+      <section className="rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-4">
         <div className="flex items-start gap-2"><Database size={18} strokeWidth={1.75} className="mt-0.5 text-brand" /><div><h2 className="text-sm font-semibold text-ink">Trợ lý AI Text-to-SQL chỉ đọc</h2><p className="mt-1 text-xs text-muted">Chạy bằng kết nối <span className="font-mono">ai_readonly</span> trên 8 view thống kê. Mọi truy vấn ghi, DDL hoặc ngoài whitelist bị chặn trước khi tới cơ sở dữ liệu.</p></div></div>
         <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); const value = question.trim(); if (value.length >= 5) ask.mutate(value); }}>
           <input value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={1000} aria-label="Câu hỏi phân tích dữ liệu" placeholder="Nhập câu hỏi phân tích hoặc chọn câu hỏi mẫu bên dưới…" className="h-10 min-w-0 flex-1 rounded-md border border-line px-3 text-sm text-ink outline-none focus:border-brand" />
@@ -153,16 +153,16 @@ function TextToSqlPanel() {
           </div>
         </div>
       </section>
-      {ask.isPending && <div className="space-y-3 rounded-lg border border-line bg-white p-4"><div className="h-4 w-1/2 animate-pulse rounded bg-slate-100" /><div className="h-28 animate-pulse rounded bg-slate-100" /></div>}
+      {ask.isPending && <div className="space-y-3 rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-4"><div className="h-4 w-1/2 animate-pulse rounded bg-slate-100" /><div className="h-28 animate-pulse rounded bg-slate-100" /></div>}
       {result && (
         <>
-          <section className="rounded-lg border border-line bg-white p-4">
+          <section className="rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-ink">{result.message}</p><span className="text-xs text-muted tabular-nums">{result.total} dòng</span></div>
             {result.sql && <pre className="mt-3 overflow-x-auto rounded-md border border-line bg-slate-50 p-3 font-mono text-xs leading-5 text-ink">{result.sql}</pre>}
           </section>
           {result.available && result.rows.length > 0 && <ResultChart chart={result.chart} rows={result.rows} />}
           {result.available && result.rows.length > 0 ? (
-            <section className="overflow-hidden rounded-lg border border-line bg-white">
+            <section className="overflow-hidden rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)]">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left text-sm">
                   <thead className="sticky top-0 bg-slate-50 text-xs font-medium text-muted"><tr>{result.columns.map((column) => <th key={column} className="whitespace-nowrap px-4 py-2.5">{column}</th>)}</tr></thead>
@@ -171,7 +171,7 @@ function TextToSqlPanel() {
               </div>
             </section>
           ) : result.available ? (
-            <div className="rounded-lg border border-line bg-white px-4 py-10 text-center"><Table2 className="mx-auto text-muted" size={22} strokeWidth={1.75} /><p className="mt-2 text-sm text-muted">Truy vấn hợp lệ nhưng chưa có dòng dữ liệu phù hợp.</p></div>
+            <div className="rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] px-4 py-10 text-center"><Table2 className="mx-auto text-muted" size={22} strokeWidth={1.75} /><p className="mt-2 text-sm text-muted">Truy vấn hợp lệ nhưng chưa có dòng dữ liệu phù hợp.</p></div>
           ) : null}
         </>
       )}
@@ -219,7 +219,7 @@ function KnowledgePanel() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-lg border border-line bg-white p-4">
+      <section className="rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-4">
         <div className="flex items-center justify-between gap-3">
           <div><h2 className="text-sm font-semibold text-ink">{editing ? 'Sửa tài liệu tri thức' : 'Thêm tài liệu tri thức'}</h2><p className="mt-0.5 text-xs text-muted">Nội dung đang hoạt động được dùng để chatbot tra cứu và trích dẫn.</p></div>
           {editing && <button onClick={resetForm} className="rounded-md border border-line px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-slate-50">Hủy sửa</button>}
@@ -228,7 +228,7 @@ function KnowledgePanel() {
           <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
             <label className="block text-xs font-medium text-muted">Tiêu đề<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} required className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm text-ink outline-none focus:border-brand" /></label>
             <label className="block text-xs font-medium text-muted">Nhóm
-              <select value={docCategory} onChange={(event) => setDocCategory(event.target.value)} className="mt-1.5 h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand">
+              <select value={docCategory} onChange={(event) => setDocCategory(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand">
                 {Object.entries(CATEGORY_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
@@ -241,10 +241,10 @@ function KnowledgePanel() {
         </form>
       </section>
 
-      <section className="rounded-lg border border-line bg-white">
+      <section className="rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)]">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
           <input value={search} onChange={(event) => updateFilter('search', event.target.value)} placeholder="Tìm tiêu đề hoặc nội dung…" aria-label="Tìm tài liệu" className="h-9 min-w-0 flex-1 rounded-md border border-line px-3 text-sm outline-none focus:border-brand" />
-          <select value={category} onChange={(event) => updateFilter('category', event.target.value)} aria-label="Lọc nhóm tài liệu" className="h-9 rounded-md border border-line bg-white px-2 text-xs text-ink">
+          <select value={category} onChange={(event) => updateFilter('category', event.target.value)} aria-label="Lọc nhóm tài liệu" className="h-9 rounded-lg border border-line bg-white px-2 text-xs text-ink">
             <option value="">Tất cả nhóm</option>
             {Object.entries(CATEGORY_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>

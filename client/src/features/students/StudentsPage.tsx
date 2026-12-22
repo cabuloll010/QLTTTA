@@ -56,12 +56,12 @@ type RequestListRow = Omit<EnrollmentRequest, 'fromClass' | 'toClass'> & { fromC
 type ClassOption = { id: string; code: string; name: string; branchId: string; maxStudents: number; status: string; startDate: string; endDate: string; branch: Branch; course: { id: string; code: string; name: string; totalSessions: number; tuitionFee: string }; enrolledCount: number; remainingSeats: number };
 
 const STATUS_LABEL: Record<StudentStatus, string> = { ACTIVE: 'Đang học', RESERVED: 'Bảo lưu', GRADUATED: 'Tốt nghiệp', DROPPED: 'Đã nghỉ' };
-const STATUS_STYLE: Record<StudentStatus, string> = { ACTIVE: 'bg-success-soft text-success', RESERVED: 'bg-warning-soft text-warning', GRADUATED: 'bg-teal-50 text-teal-800', DROPPED: 'bg-slate-100 text-slate-600' };
+const STATUS_STYLE: Record<StudentStatus, string> = { ACTIVE: 'bg-success-soft text-success', RESERVED: 'bg-warning-soft text-warning', GRADUATED: 'bg-emerald-50 text-emerald-700', DROPPED: 'bg-slate-100 text-slate-600' };
 const ENROLL_STATUS_LABEL: Record<EnrollmentStatus, string> = { ACTIVE: 'Đang học', RESERVED: 'Bảo lưu', TRANSFERRED: 'Đã chuyển lớp', COMPLETED: 'Hoàn thành', DROPPED: 'Đã nghỉ' };
-const ENROLL_STATUS_STYLE: Record<EnrollmentStatus, string> = { ACTIVE: 'bg-success-soft text-success', RESERVED: 'bg-warning-soft text-warning', TRANSFERRED: 'bg-slate-100 text-slate-600', COMPLETED: 'bg-teal-50 text-teal-800', DROPPED: 'bg-danger-soft text-danger' };
+const ENROLL_STATUS_STYLE: Record<EnrollmentStatus, string> = { ACTIVE: 'bg-success-soft text-success', RESERVED: 'bg-warning-soft text-warning', TRANSFERRED: 'bg-slate-100 text-slate-600', COMPLETED: 'bg-emerald-50 text-emerald-700', DROPPED: 'bg-danger-soft text-danger' };
 const REQUEST_TYPE_LABEL: Record<RequestType, string> = { RESERVE: 'Bảo lưu', TRANSFER: 'Chuyển lớp', MAKEUP: 'Học bù', DROP: 'Nghỉ học' };
 const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = { SUBMITTED: 'Chờ giáo vụ tiếp nhận', MANAGER_REVIEWED: 'Chờ quyết định cuối', APPROVED: 'Đã duyệt', REJECTED: 'Bị từ chối', CANCELLED: 'Đã hủy' };
-const REQUEST_STATUS_STYLE: Record<RequestStatus, string> = { SUBMITTED: 'bg-warning-soft text-warning', MANAGER_REVIEWED: 'bg-blue-50 text-blue-800', APPROVED: 'bg-success-soft text-success', REJECTED: 'bg-danger-soft text-danger', CANCELLED: 'bg-slate-100 text-slate-600' };
+const REQUEST_STATUS_STYLE: Record<RequestStatus, string> = { SUBMITTED: 'bg-warning-soft text-warning', MANAGER_REVIEWED: 'bg-sky-50 text-sky-700', APPROVED: 'bg-success-soft text-success', REJECTED: 'bg-danger-soft text-danger', CANCELLED: 'bg-slate-100 text-slate-600' };
 const INVOICE_STATUS_LABEL: Record<string, string> = { UNPAID: 'Chưa thanh toán', PARTIAL: 'Trả một phần', PAID: 'Đã thanh toán', OVERDUE: 'Quá hạn', CANCELLED: 'Đã hủy', REFUNDED: 'Đã hoàn' };
 
 function money(value: string | number): string {
@@ -147,7 +147,7 @@ function StudentFormModal({ open, onClose, onSaved, branches, isChainWide, defau
   }
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/30 px-4 py-8" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <form onSubmit={submit} className="w-full max-w-2xl rounded-lg border border-line bg-white shadow-md">
+      <form onSubmit={submit} className="w-full max-w-2xl rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] shadow-md">
         <header className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-accent">Hồ sơ học viên</p>
@@ -162,7 +162,7 @@ function StudentFormModal({ open, onClose, onSaved, branches, isChainWide, defau
             <label className="text-xs font-medium text-muted">Số điện thoại<input value={phone} onChange={(e) => setPhone(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-line px-3 text-sm text-ink outline-none focus:border-brand" placeholder="0901234567" /></label>
             <label className="text-xs font-medium text-muted">Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-line px-3 text-sm text-ink outline-none focus:border-brand" placeholder="hocvien@meridian.edu.vn" /></label>
             <label className="text-xs font-medium text-muted">Chi nhánh
-              <select value={branchId} onChange={(e) => setBranchId(e.target.value)} disabled={!isChainWide} className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink disabled:bg-slate-50">
+              <select value={branchId} onChange={(e) => setBranchId(e.target.value)} disabled={!isChainWide} className="mt-1 h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink disabled:bg-slate-50">
                 {isChainWide && <option value="">Chọn chi nhánh</option>}
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
@@ -224,7 +224,7 @@ function EnrollModal({ open, onClose, onSaved, classes, students, defaultLeadId 
   }
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/30 px-4 py-8" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <form onSubmit={submit} className="w-full max-w-lg rounded-lg border border-line bg-white shadow-md">
+      <form onSubmit={submit} className="w-full max-w-lg rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] shadow-md">
         <header className="flex items-center justify-between border-b border-line px-5 py-4">
           <div><p className="text-xs font-medium uppercase tracking-wide text-accent">Ghi danh</p><h2 className="mt-1 text-lg font-semibold">Ghi danh vào lớp học</h2></div>
           <button type="button" onClick={onClose} aria-label="Đóng biểu mẫu" className="rounded-md p-2 text-muted hover:bg-slate-50"><X size={16} strokeWidth={1.75} /></button>
@@ -232,7 +232,7 @@ function EnrollModal({ open, onClose, onSaved, classes, students, defaultLeadId 
         <div className="space-y-3 p-5">
           {error && <p role="alert" className="rounded-md border border-danger/20 bg-danger-soft px-3 py-2 text-xs text-danger">{error}</p>}
           <label className="block text-xs font-medium text-muted">Lớp học *
-            <select required value={classId} onChange={(e) => setClassId(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink">
+            <select required value={classId} onChange={(e) => setClassId(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink">
               <option value="">Chọn lớp đang mở</option>
               {classes.map((item) => <option key={item.id} value={item.id} disabled={item.remainingSeats <= 0}>{item.code} · {item.name} · còn {item.remainingSeats}/{item.maxStudents} chỗ</option>)}
             </select>
@@ -245,7 +245,7 @@ function EnrollModal({ open, onClose, onSaved, classes, students, defaultLeadId 
           {!defaultLeadId && (
             <>
               <label className="block text-xs font-medium text-muted">Học viên có sẵn
-                <select value={studentId} onChange={(e) => { setStudentId(e.target.value); if (e.target.value) setLeadId(''); }} className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink">
+                <select value={studentId} onChange={(e) => { setStudentId(e.target.value); if (e.target.value) setLeadId(''); }} className="mt-1 h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink">
                   <option value="">Không chọn học viên có sẵn</option>
                   {students.map((item) => <option key={item.id} value={item.id}>{item.studentCode} · {item.name}</option>)}
                 </select>
@@ -299,7 +299,7 @@ function RequestModal({ open, onClose, enrollment, classes, onSaved }: {
   }
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-slate-900/30 px-4 py-8" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <form onSubmit={submit} className="w-full max-w-md rounded-lg border border-line bg-white shadow-md">
+      <form onSubmit={submit} className="w-full max-w-md rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] shadow-md">
         <header className="flex items-center justify-between border-b border-line px-5 py-4">
           <div><p className="text-xs font-medium uppercase tracking-wide text-accent">Yêu cầu 2 bước</p><h2 className="mt-1 text-lg font-semibold">Tạo yêu cầu mới</h2></div>
           <button type="button" onClick={onClose} aria-label="Đóng biểu mẫu" className="rounded-md p-2 text-muted hover:bg-slate-50"><X size={16} strokeWidth={1.75} /></button>
@@ -307,13 +307,13 @@ function RequestModal({ open, onClose, enrollment, classes, onSaved }: {
         <div className="space-y-3 p-5">
           {error && <p role="alert" className="rounded-md border border-danger/20 bg-danger-soft px-3 py-2 text-xs text-danger">{error}</p>}
           <label className="block text-xs font-medium text-muted">Loại yêu cầu
-            <select value={type} onChange={(e) => setType(e.target.value as RequestType)} className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink">
+            <select value={type} onChange={(e) => setType(e.target.value as RequestType)} className="mt-1 h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink">
               {Object.entries(REQUEST_TYPE_LABEL).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
           {type === 'TRANSFER' && (
             <label className="block text-xs font-medium text-muted">Lớp đích *
-              <select required value={toClassId} onChange={(e) => setToClassId(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink">
+              <select required value={toClassId} onChange={(e) => setToClassId(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink">
                 <option value="">Chọn lớp muốn chuyển sang</option>
                 {classes.filter((item) => item.id !== enrollment.classId).map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name} · còn {item.remainingSeats} chỗ</option>)}
               </select>
@@ -358,7 +358,7 @@ function DecisionModal({ open, onClose, row, mode, onSaved }: {
   }
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-slate-900/30 px-4 py-8" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <form onSubmit={submit} className="w-full max-w-md rounded-lg border border-line bg-white shadow-md">
+      <form onSubmit={submit} className="w-full max-w-md rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] shadow-md">
         <header className="flex items-center justify-between border-b border-line px-5 py-4">
           <div><p className="text-xs font-medium uppercase tracking-wide text-accent">{mode === 'review' ? 'Duyệt bước 1' : 'Quyết định bước 2'}</p><h2 className="mt-1 text-lg font-semibold">{REQUEST_TYPE_LABEL[row.type]} · {row.enrollment.student.user.fullName}</h2></div>
           <button type="button" onClick={onClose} aria-label="Đóng" className="rounded-md p-2 text-muted hover:bg-slate-50"><X size={16} strokeWidth={1.75} /></button>
@@ -373,7 +373,7 @@ function DecisionModal({ open, onClose, row, mode, onSaved }: {
             <span className="text-muted">Lớp đích</span><span>{row.toClass?.name ?? '—'}</span>
           </div>
           <label className="block text-xs font-medium text-muted">Quyết định
-            <select value={decision} onChange={(e) => setDecision(e.target.value as 'REVIEW' | 'REJECT' | 'APPROVE')} className="mt-1 h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink">
+            <select value={decision} onChange={(e) => setDecision(e.target.value as 'REVIEW' | 'REJECT' | 'APPROVE')} className="mt-1 h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink">
               {mode === 'review' ? (
                 <><option value="REVIEW">Xác nhận hồ sơ, chuyển bước 2</option><option value="REJECT">Từ chối</option></>
               ) : (
@@ -627,9 +627,9 @@ export default function StudentsPage() {
           <p className="mt-1 text-sm text-muted">Hồ sơ học viên, phụ huynh, ghi danh chống vượt sĩ số và quy trình bảo lưu/chuyển lớp 2 bước.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {canCreate && <button type="button" onClick={() => setStudentModalOpen(true)} className="inline-flex items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-xs font-medium text-ink hover:bg-slate-50"><UserPlus size={14} strokeWidth={1.75} /> Thêm học viên</button>}
+          {canCreate && <button type="button" onClick={() => setStudentModalOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-xs font-medium text-ink hover:bg-slate-50"><UserPlus size={14} strokeWidth={1.75} /> Thêm học viên</button>}
           {canCreate && <button type="button" onClick={() => setEnrollModalOpen(true)} className="inline-flex items-center gap-2 rounded-md bg-brand px-3 py-2 text-xs font-medium text-white"><GraduationCap size={14} strokeWidth={1.75} /> Ghi danh mới</button>}
-          <button type="button" onClick={() => void refreshAll()} className="inline-flex items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-xs font-medium text-muted hover:bg-slate-50"><RefreshCw size={14} strokeWidth={1.75} /> Làm mới</button>
+          <button type="button" onClick={() => void refreshAll()} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-xs font-medium text-muted hover:bg-slate-50"><RefreshCw size={14} strokeWidth={1.75} /> Làm mới</button>
         </div>
       </header>
 
@@ -640,19 +640,19 @@ export default function StudentsPage() {
         </div>
       )}
 
-      <div className="mb-4 inline-flex rounded-md border border-line bg-white p-0.5" aria-label="Phân đoạn">
+      <div className="mb-4 inline-flex rounded-lg border border-line bg-white p-0.5" aria-label="Phân đoạn">
         <button type="button" onClick={() => switchTab('students')} aria-pressed={tab === 'students'} className={`rounded px-3 py-1.5 text-xs ${tab === 'students' ? 'bg-slate-100 font-medium text-brand' : 'text-muted'}`}>Hồ sơ học viên</button>
         <button type="button" onClick={() => switchTab('enrollments')} aria-pressed={tab === 'enrollments'} className={`rounded px-3 py-1.5 text-xs ${tab === 'enrollments' ? 'bg-slate-100 font-medium text-brand' : 'text-muted'}`}>Ghi danh & Yêu cầu</button>
       </div>
 
-      <section className="mb-4 rounded-lg border border-line bg-white p-4">
+      <section className="mb-4 rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)] p-4">
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold"><Search size={15} strokeWidth={1.75} className="text-muted" /> Bộ lọc</div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(200px,1.5fr)_minmax(160px,1fr)_minmax(170px,1fr)_minmax(180px,1fr)_auto]">
           <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted">Tìm theo tên, mã, SĐT, email
             <input value={searchDraft} onChange={(e) => setSearchDraft(e.target.value)} onBlur={() => setFilter('q', searchDraft.trim())} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setFilter('q', searchDraft.trim()); } }} placeholder="Nhập từ khóa" className="h-10 w-full rounded-md border border-line px-3 text-sm text-ink outline-none focus:border-brand" />
           </label>
           <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted">{tab === 'students' ? 'Trạng thái học viên' : 'Trạng thái ghi danh'}
-            <select value={status} onChange={(e) => setFilter('status', e.target.value)} className="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand">
+            <select value={status} onChange={(e) => setFilter('status', e.target.value)} className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand">
               <option value="">Tất cả trạng thái</option>
               {tab === 'students'
                 ? (Object.entries(STATUS_LABEL) as Array<[StudentStatus, string]>).map(([key, label]) => <option key={key} value={key}>{label}</option>)
@@ -661,7 +661,7 @@ export default function StudentsPage() {
           </label>
           {tab === 'enrollments' && (
             <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted">Lớp học
-              <select value={classId} onChange={(e) => setFilter('classId', e.target.value)} className="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand">
+              <select value={classId} onChange={(e) => setFilter('classId', e.target.value)} className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand">
                 <option value="">Tất cả lớp</option>
                 {classes.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
               </select>
@@ -669,7 +669,7 @@ export default function StudentsPage() {
           )}
           {isChainWide && (
             <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted">Chi nhánh
-              <select value={branchId} onChange={(e) => setFilter('branchId', e.target.value)} className="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand">
+              <select value={branchId} onChange={(e) => setFilter('branchId', e.target.value)} className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand">
                 <option value="">Tất cả chi nhánh</option>
                 {branches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
@@ -679,7 +679,7 @@ export default function StudentsPage() {
         </div>
       </section>
 
-      <section className="mb-5 overflow-hidden rounded-lg border border-line bg-white">
+      <section className="mb-5 overflow-hidden rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)]">
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <div><h2 className="text-sm font-semibold">{tab === 'students' ? 'Danh sách học viên' : 'Danh sách ghi danh'}</h2><p className="mt-0.5 text-xs tabular-nums text-muted">{(tab === 'students' ? studentsQuery.isLoading : enrollmentsQuery.isLoading) ? 'Đang tải…' : `${total} bản ghi trong phạm vi`}</p></div>
         </div>
@@ -689,7 +689,7 @@ export default function StudentsPage() {
           ) : students.length === 0 ? (
             <div className="flex flex-col items-center px-4 py-12 text-center"><ClipboardList size={25} strokeWidth={1.75} className="text-slate-400" /><p className="mt-3 text-sm font-medium">Chưa có học viên phù hợp</p><p className="mt-1 text-xs text-muted">Điều chỉnh bộ lọc hoặc thêm hồ sơ học viên mới.</p></div>
           ) : (
-            <div className="overflow-x-auto"><table className="w-full min-w-[860px] border-collapse text-left text-xs"><thead className="sticky top-0 bg-slate-50">{studentTable.getHeaderGroups().map((hg) => <tr key={hg.id}>{hg.headers.map((header) => <th key={header.id} className="px-4 py-3">{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</th>)}</tr>)}</thead><tbody className="divide-y divide-line">{studentTable.getRowModel().rows.map((row) => <tr key={row.id} className="align-top hover:bg-slate-50/70">{row.getVisibleCells().map((cell) => <td key={cell.id} className="px-4 py-3">{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>)}</tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[860px] border-collapse text-left text-xs"><thead className="sticky top-0 bg-slate-50">{studentTable.getHeaderGroups().map((hg) => <tr key={hg.id}>{hg.headers.map((header) => <th key={header.id} className="px-4 py-3">{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</th>)}</tr>)}</thead><tbody className="divide-y divide-line">{studentTable.getRowModel().rows.map((row) => <tr key={row.id} className="align-top transition-colors hover:bg-blue-50/40">{row.getVisibleCells().map((cell) => <td key={cell.id} className="px-4 py-3">{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>)}</tr>)}</tbody></table></div>
           )
         ) : (
           enrollmentsQuery.isLoading ? <TableSkeleton /> : enrollmentsQuery.isError ? (
@@ -697,7 +697,7 @@ export default function StudentsPage() {
           ) : (enrollmentsQuery.data?.data.enrollments.length ?? 0) === 0 ? (
             <div className="flex flex-col items-center px-4 py-12 text-center"><ClipboardList size={25} strokeWidth={1.75} className="text-slate-400" /><p className="mt-3 text-sm font-medium">Chưa có ghi danh phù hợp</p><p className="mt-1 text-xs text-muted">Dùng nút Ghi danh mới để tạo ghi danh đầu tiên.</p></div>
           ) : (
-            <div className="overflow-x-auto"><table className="w-full min-w-[900px] border-collapse text-left text-xs"><thead className="sticky top-0 bg-slate-50">{enrollmentTable.getHeaderGroups().map((hg) => <tr key={hg.id}>{hg.headers.map((header) => <th key={header.id} className="px-4 py-3">{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</th>)}</tr>)}</thead><tbody className="divide-y divide-line">{enrollmentTable.getRowModel().rows.map((row) => <tr key={row.id} className="align-top hover:bg-slate-50/70">{row.getVisibleCells().map((cell) => <td key={cell.id} className="px-4 py-3">{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>)}</tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[900px] border-collapse text-left text-xs"><thead className="sticky top-0 bg-slate-50">{enrollmentTable.getHeaderGroups().map((hg) => <tr key={hg.id}>{hg.headers.map((header) => <th key={header.id} className="px-4 py-3">{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</th>)}</tr>)}</thead><tbody className="divide-y divide-line">{enrollmentTable.getRowModel().rows.map((row) => <tr key={row.id} className="align-top transition-colors hover:bg-blue-50/40">{row.getVisibleCells().map((cell) => <td key={cell.id} className="px-4 py-3">{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>)}</tr>)}</tbody></table></div>
           )
         )}
         <footer className="flex items-center justify-between border-t border-line px-4 py-3">
@@ -707,7 +707,7 @@ export default function StudentsPage() {
       </section>
 
       {(canApprove || canRequest) && (
-        <section className="overflow-hidden rounded-lg border border-line bg-white">
+        <section className="overflow-hidden rounded-[18px] border border-line bg-white shadow-[var(--shadow-panel)]">
           <div className="border-b border-line px-4 py-3"><h2 className="text-sm font-semibold">Yêu cầu bảo lưu / chuyển lớp / học bù</h2><p className="mt-0.5 text-xs text-muted">Quy trình 2 bước: chờ giáo vụ xác nhận, sau đó quyết định cuối. Mỗi bước đều kiểm tra lại sĩ số và trùng lịch khi chuyển lớp.</p></div>
           {requestsQuery.isLoading ? <TableSkeleton /> : requestsQuery.isError ? (
             <div className="px-4 py-8 text-center text-xs text-danger">Không tải được yêu cầu: {requestsQuery.error.message}</div>
@@ -719,7 +719,7 @@ export default function StudentsPage() {
                 <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-muted"><tr><th className="px-4 py-3">Học viên / Loại</th><th className="px-4 py-3">Lớp</th><th className="px-4 py-3">Buổi còn / Chênh lệch</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3">Thao tác</th></tr></thead>
                 <tbody className="divide-y divide-line">
                   {requests.map((row) => (
-                    <tr key={row.id} className="align-top hover:bg-slate-50/70">
+                    <tr key={row.id} className="align-top transition-colors hover:bg-blue-50/40">
                       <td className="px-4 py-3"><span className="block font-semibold text-ink">{row.enrollment.student.user.fullName}</span><span className="mt-0.5 block font-mono text-[11px] text-brand">{row.enrollment.student.studentCode}</span><span className="mt-0.5 block text-[11px] text-muted">{REQUEST_TYPE_LABEL[row.type]} · {formatDate(row.createdAt)}</span><span className="mt-1 block max-w-64 text-[11px] text-muted">{row.reason}</span></td>
                       <td className="px-4 py-3 text-[11px]"><span className="block text-ink">{row.fromClass?.name ?? row.enrollment.class.name}</span>{row.toClass && <span className="mt-0.5 block text-muted">→ {row.toClass.name}</span>}</td>
                       <td className="px-4 py-3 tabular-nums"><span className="block">{row.remainingSessions} buổi</span><span className="mt-0.5 block text-[11px] text-muted">{money(row.feeAdjustment)}</span></td>
