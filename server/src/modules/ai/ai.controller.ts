@@ -4,7 +4,8 @@ import { sendSuccess } from '../../utils/apiResponse';
 import { createKnowledge, deleteKnowledge, listKnowledge, ragChat, updateKnowledge } from './ai.service';
 import { askTextToSql, listSampleQuestions } from './textToSql.service';
 import { draftWritingFeedback } from './writing.service';
-import type { KnowledgeCreateInput, KnowledgeListQuery, KnowledgeUpdateInput } from './ai.schema';
+import { generateQuestions } from './questionGen.service';
+import type { KnowledgeCreateInput, KnowledgeListQuery, KnowledgeUpdateInput, QuestionGenInput } from './ai.schema';
 
 function ctx(req: Request): AuthContext {
   if (!req.auth) throw new Error('AI controller requires authentication');
@@ -42,4 +43,7 @@ export async function textToSqlSamplesController(_req: Request, res: Response) {
 export async function writingDraftController(req: Request, res: Response) {
   const input = req.body as { submissionId: string };
   sendSuccess(res, { submission: await draftWritingFeedback(ctx(req), input.submissionId) });
+}
+export async function questionGenController(req: Request, res: Response) {
+  sendSuccess(res, await generateQuestions(ctx(req), req.body as QuestionGenInput, req), undefined, 201);
 }

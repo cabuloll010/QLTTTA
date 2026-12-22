@@ -13,8 +13,9 @@ import {
   textToSqlController,
   textToSqlSamplesController,
   writingDraftController,
+  questionGenController,
 } from './ai.controller';
-import { chatSchema, knowledgeCreateSchema, knowledgeListSchema, knowledgeUpdateSchema, textToSqlSchema, writingDraftSchema } from './ai.schema';
+import { chatSchema, knowledgeCreateSchema, knowledgeListSchema, knowledgeUpdateSchema, questionGenSchema, textToSqlSchema, writingDraftSchema } from './ai.schema';
 
 export const aiRouter = Router();
 aiRouter.use(authenticate);
@@ -159,3 +160,17 @@ aiRouter.post('/text-to-sql', requireAnyPermission(['ai.text_to_sql', 'system.ma
  *       404: { description: NOT_FOUND }
  */
 aiRouter.post('/writing-draft', requireAnyPermission(['ai.writing_assist', 'lms.grade', 'system.manage']), validateBody(writingDraftSchema), asyncHandler(writingDraftController));
+
+/**
+ * @openapi
+ * /api/ai/questions/generate:
+ *   post:
+ *     summary: Sinh câu hỏi trắc nghiệm vào QuestionBank ở trạng thái DRAFT để giảng viên duyệt
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       201: { description: Danh sách câu hỏi đã lưu ở trạng thái Nháp }
+ *       400: { description: VALIDATION_ERROR }
+ *       403: { description: FORBIDDEN }
+ */
+aiRouter.post('/questions/generate', requireAnyPermission(['ai.question_gen', 'lms.manage_exam', 'system.manage']), validateBody(questionGenSchema), asyncHandler(questionGenController));

@@ -15,8 +15,13 @@ export const writingRubricSchema = z.object({
   corrections: z.array(z.object({ original: z.string().min(1).max(1000), suggested: z.string().min(1).max(1000), reason: z.string().min(1).max(1000) })).max(30),
   overallFeedback: z.string().min(1).max(4000),
 });
+export const questionGenSchema = z.object({ courseId: z.string().uuid().nullable().optional(), skill: z.enum(['LISTENING', 'READING', 'WRITING', 'SPEAKING', 'GRAMMAR', 'VOCAB']), level: z.string().trim().min(1).max(32), difficulty: z.number().int().min(1).max(5).default(2), topic: z.string().trim().min(3).max(500), count: z.number().int().min(1).max(20).default(5) });
+export const generatedQuestionSchema = z.object({ prompt: z.string().min(1).max(10000), options: z.array(z.string().min(1).max(2000)).min(2).max(8), correctAnswer: z.string().min(1).max(2000), explanation: z.string().max(5000).default('') }).superRefine((question, ctx) => { if (!question.options.includes(question.correctAnswer)) ctx.addIssue({ code: 'custom', path: ['correctAnswer'], message: 'Đáp án đúng phải nằm trong danh sách lựa chọn' }); });
+export const questionGenResponseSchema = z.object({ questions: z.array(generatedQuestionSchema).min(1).max(20) });
 
 export type KnowledgeListQuery = z.infer<typeof knowledgeListSchema>;
 export type KnowledgeCreateInput = z.infer<typeof knowledgeCreateSchema>;
 export type KnowledgeUpdateInput = z.infer<typeof knowledgeUpdateSchema>;
 export type WritingRubric = z.infer<typeof writingRubricSchema>;
+export type QuestionGenInput = z.infer<typeof questionGenSchema>;
+export type GeneratedQuestion = z.infer<typeof generatedQuestionSchema>;
