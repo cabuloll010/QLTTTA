@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { AuthContext } from '../../middlewares/auth';
 import { sendSuccess } from '../../utils/apiResponse';
 import { createKnowledge, deleteKnowledge, listKnowledge, ragChat, updateKnowledge } from './ai.service';
+import { askTextToSql, listSampleQuestions } from './textToSql.service';
 import type { KnowledgeCreateInput, KnowledgeListQuery, KnowledgeUpdateInput } from './ai.schema';
 
 function ctx(req: Request): AuthContext {
@@ -29,4 +30,11 @@ export async function knowledgeDeleteController(req: Request, res: Response) {
 export async function chatController(req: Request, res: Response) {
   const input = req.body as { question: string };
   sendSuccess(res, await ragChat(ctx(req), input.question));
+}
+export async function textToSqlController(req: Request, res: Response) {
+  const input = req.body as { question: string };
+  sendSuccess(res, await askTextToSql(ctx(req), input.question));
+}
+export async function textToSqlSamplesController(_req: Request, res: Response) {
+  sendSuccess(res, { samples: listSampleQuestions() });
 }

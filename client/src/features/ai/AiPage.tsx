@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bot, BookOpen, AlertTriangle, RefreshCw, Plus, Trash2, Send, Pencil, FileText } from 'lucide-react';
+import { AlertTriangle, BookOpen, Bot, Database, FileText, Pencil, Plus, RefreshCw, Send, Table2, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useAuth } from '../../app/AuthProvider';
 import { apiFetch } from '../../lib/api';
 
@@ -9,9 +10,13 @@ type KnowledgeDoc = { id: string; title: string; category: string; content: stri
 type KnowledgeResponse = { documents: KnowledgeDoc[] };
 type ChatResponse = { answer: string; sources: Array<{ id: string; title: string; category: string }> };
 type ChatTurn = { question: string; answer: string; sources: Array<{ id: string; title: string; category: string }> };
+type ChartSuggestion = { type: 'bar' | 'line' | 'pie' | 'table'; xKey: string | null; yKey: string | null; label: string };
+type SqlResponse = { available: boolean; message: string; sql: string | null; columns: string[]; rows: Array<Record<string, unknown>>; chart: ChartSuggestion; samples: Array<{ id: number; question: string }>; total: number };
 
 const CATEGORY_LABEL: Record<string, string> = { POLICY: 'Nội quy', COURSE: 'Khóa học', FAQ: 'Hỏi đáp', SCHEDULE: 'Lịch khai giảng' };
+const CHART_COLORS = ['#1E3A8A', '#0F766E', '#B45309', '#15803D', '#7C3AED'];
 const dateText = (value: string) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value));
+const displayValue = (value: unknown) => value === null || value === undefined ? '—' : typeof value === 'number' ? new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(value) : String(value);
 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
@@ -79,6 +84,96 @@ function ChatPanel() {
             </article>
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+function ResultChart({ chart, rows }: { chart: ChartSuggestion; rows: Array<Record<string, unknown>> }) {
+  if (!chart.xKey || !chart.yKey || rows.length === 0) return null;
+  const data = rows.slice(0, 12).map((row) => ({ label: String(row[chart.xKey as string] ?? ''), value: Number(row[chart.yKey as string]) || 0 }));
+  return (
+    <div className="h-64 rounded-lg border border-line bg-white p-4">
+      <p className="mb-2 text-xs font-medium text-muted">{chart.label}</p>
+      <ResponsiveContainer width="100%" height="88%">
+        {chart.type === 'line' ? (
+          <LineChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
+            <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} tickLine={false} axisLine={false} />
+            <YAxis tick={{ fontSize: 11, fill: '#475569' }} tickLine={false} axisLine={false} width={44} />
+            <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, borderColor: '#e2e8f0' }} />
+            <Line type="monotone" dataKey="value" stroke="#1E3A8A" strokeWidth={2} dot={{ r: 3 }} />
+          </LineChart>
+        ) : chart.type === 'pie' ? (
+          <PieChart>
+            <Pie data={data} dataKey="value" nameKey="label" outerRadius={84} innerRadius={42}>
+              {data.map((entry, index) => <Cell key={entry.label} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
+            </Pie>
+            <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, borderColor: '#e2e8f0' }} />
+          </PieChart>
+        ) : (
+          <BarChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
+            <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} tickLine={false} axisLine={false} />
+            <YAxis tick={{ fontSize: 11, fill: '#475569' }} tickLine={false} axisLine={false} width={44} />
+            <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, borderColor: '#e2e8f0' }} />
+            <Bar dataKey="value" fill="#1E3A8A" radius={[4, 4, 0, 0]} maxBarSize={44} />
+          </BarChart>
+        )}
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function TextToSqlPanel() {
+  const [question, setQuestion] = useState('');
+  const [errorText, setErrorText] = useState('');
+  const ask = useMutation({
+    mutationFn: (value: string) => apiFetch<SqlResponse>('/api/ai/text-to-sql', { method: 'POST', body: { question: value } }),
+    onSuccess: () => setErrorText(''),
+    onError: (error) => setErrorText(error instanceof Error ? error.message : 'Không thể thực hiện truy vấn.'),
+  });
+  const result = ask.data?.data;
+  function run(value: string) { setQuestion(value); ask.mutate(value); }
+  return (
+    <div className="space-y-4">
+      <section className="rounded-lg border border-line bg-white p-4">
+        <div className="flex items-start gap-2"><Database size={18} strokeWidth={1.75} className="mt-0.5 text-brand" /><div><h2 className="text-sm font-semibold text-ink">Trợ lý AI Text-to-SQL chỉ đọc</h2><p className="mt-1 text-xs text-muted">Chạy bằng kết nối <span className="font-mono">ai_readonly</span> trên 8 view thống kê. Mọi truy vấn ghi, DDL hoặc ngoài whitelist bị chặn trước khi tới cơ sở dữ liệu.</p></div></div>
+        <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); const value = question.trim(); if (value.length >= 5) ask.mutate(value); }}>
+          <input value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={1000} aria-label="Câu hỏi phân tích dữ liệu" placeholder="Nhập câu hỏi phân tích hoặc chọn câu hỏi mẫu bên dưới…" className="h-10 min-w-0 flex-1 rounded-md border border-line px-3 text-sm text-ink outline-none focus:border-brand" />
+          <button type="submit" disabled={ask.isPending || question.trim().length < 5} className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-brand px-3 text-sm font-medium text-white disabled:opacity-50"><Table2 size={15} strokeWidth={1.75} /> {ask.isPending ? 'Đang phân tích…' : 'Hỏi dữ liệu'}</button>
+        </form>
+        {errorText && <p role="alert" className="mt-2 text-xs text-danger">{errorText}</p>}
+        <div className="mt-4 border-t border-line pt-3">
+          <p className="text-xs font-medium text-muted">Câu hỏi mẫu</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {(result?.samples ?? []).map((sample) => (
+              <button key={sample.id} type="button" disabled={ask.isPending} onClick={() => run(sample.question)} className="rounded-md border border-line bg-slate-50 px-2.5 py-1.5 text-left text-xs text-ink hover:border-brand hover:text-brand disabled:opacity-50">{sample.question}</button>
+            ))}
+          </div>
+        </div>
+      </section>
+      {ask.isPending && <div className="space-y-3 rounded-lg border border-line bg-white p-4"><div className="h-4 w-1/2 animate-pulse rounded bg-slate-100" /><div className="h-28 animate-pulse rounded bg-slate-100" /></div>}
+      {result && (
+        <>
+          <section className="rounded-lg border border-line bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-ink">{result.message}</p><span className="text-xs text-muted tabular-nums">{result.total} dòng</span></div>
+            {result.sql && <pre className="mt-3 overflow-x-auto rounded-md border border-line bg-slate-50 p-3 font-mono text-xs leading-5 text-ink">{result.sql}</pre>}
+          </section>
+          {result.available && result.rows.length > 0 && <ResultChart chart={result.chart} rows={result.rows} />}
+          {result.available && result.rows.length > 0 ? (
+            <section className="overflow-hidden rounded-lg border border-line bg-white">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] text-left text-sm">
+                  <thead className="sticky top-0 bg-slate-50 text-xs font-medium text-muted"><tr>{result.columns.map((column) => <th key={column} className="whitespace-nowrap px-4 py-2.5">{column}</th>)}</tr></thead>
+                  <tbody className="divide-y divide-line">{result.rows.map((row, rowIndex) => <tr key={rowIndex}>{result.columns.map((column) => <td key={column} className="whitespace-nowrap px-4 py-2.5 tabular-nums text-ink">{displayValue(row[column])}</td>)}</tr>)}</tbody>
+                </table>
+              </div>
+            </section>
+          ) : result.available ? (
+            <div className="rounded-lg border border-line bg-white px-4 py-10 text-center"><Table2 className="mx-auto text-muted" size={22} strokeWidth={1.75} /><p className="mt-2 text-sm text-muted">Truy vấn hợp lệ nhưng chưa có dòng dữ liệu phù hợp.</p></div>
+          ) : null}
+        </>
       )}
     </div>
   );
@@ -190,28 +285,36 @@ function KnowledgePanel() {
   );
 }
 
+type TabKey = 'chat' | 'sql' | 'documents';
+
 export default function AiPage() {
   const { hasPermission } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const canManage = hasPermission('system.manage');
-  const requestedTab = searchParams.get('tab');
-  const tab = requestedTab === 'documents' && canManage ? 'documents' : 'chat';
-  const tabs = [{ key: 'chat', label: 'Chatbot RAG' }, ...(canManage ? [{ key: 'documents', label: 'Tài liệu tri thức' }] : [])];
+  const canChat = canManage || hasPermission('ai.chatbot');
+  const canSql = canManage || hasPermission('ai.text_to_sql');
+  const tabs: Array<{ key: TabKey; label: string }> = [
+    ...(canChat ? [{ key: 'chat' as const, label: 'Chatbot RAG' }] : []),
+    ...(canSql ? [{ key: 'sql' as const, label: 'Trợ lý Text-to-SQL' }] : []),
+    ...(canManage ? [{ key: 'documents' as const, label: 'Tài liệu tri thức' }] : []),
+  ];
+  const requestedTab = searchParams.get('tab') as TabKey | null;
+  const tab = tabs.some((item) => item.key === requestedTab) ? (requestedTab as TabKey) : tabs[0]?.key ?? 'chat';
 
   return (
     <section className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight text-ink">Trợ lý AI học vụ</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted">Hỏi đáp trên tài liệu nội bộ. Khi mô hình AI chưa cấu hình hoặc lỗi, hệ thống trả về nguồn tài liệu và thông báo an toàn.</p>
+          <p className="mt-1 max-w-2xl text-sm text-muted">Hỏi đáp trên tài liệu nội bộ và phân tích số liệu có kiểm soát. Khi mô hình AI chưa cấu hình hoặc lỗi, hệ thống trả về trạng thái an toàn và nguồn dữ liệu liên quan.</p>
         </div>
-        <div className="flex gap-1.5" role="tablist" aria-label="Phân mục AI">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Phân mục AI">
           {tabs.map((item) => (
-            <button key={item.key} role="tab" aria-selected={tab === item.key} onClick={() => { const next = new URLSearchParams(searchParams); if (item.key === 'chat') next.delete('tab'); else next.set('tab', item.key); setSearchParams(next, { replace: true }); }} className={`rounded-md border px-3 py-1.5 text-xs font-medium ${tab === item.key ? 'border-brand bg-brand text-white' : 'border-line bg-white text-muted hover:bg-slate-50'}`}>{item.label}</button>
+            <button key={item.key} role="tab" aria-selected={tab === item.key} onClick={() => { const next = new URLSearchParams(searchParams); if (item.key === tabs[0]?.key) next.delete('tab'); else next.set('tab', item.key); setSearchParams(next, { replace: true }); }} className={`rounded-md border px-3 py-1.5 text-xs font-medium ${tab === item.key ? 'border-brand bg-brand text-white' : 'border-line bg-white text-muted hover:bg-slate-50'}`}>{item.label}</button>
           ))}
         </div>
       </div>
-      {tab === 'documents' ? <KnowledgePanel /> : <ChatPanel />}
+      {tab === 'documents' ? <KnowledgePanel /> : tab === 'sql' ? <TextToSqlPanel /> : <ChatPanel />}
     </section>
   );
 }

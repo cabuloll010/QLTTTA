@@ -34,7 +34,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/erp/exams', label: 'Ngân hàng & Thi online', description: 'Tạo ngân hàng câu hỏi và tổ chức thi trực tuyến', icon: ClipboardList, requiredPermission: 'lms.view' },
   { to: '/erp/grades', label: 'Bảng điểm & đánh giá', description: 'Điểm bốn kỹ năng, tiến bộ và sổ liên lạc', icon: ClipboardList, requiredPermission: 'lms.view' },
   { to: '/erp/certificates', label: 'Chứng chỉ hoàn thành', description: 'Xét tốt nghiệp, cấp PDF QR và thu hồi chứng chỉ', icon: Award, requiredPermission: 'certificate.view' },
-  { to: '/ai', label: 'Trợ lý AI', description: 'Chatbot RAG trên tài liệu nội bộ và quản trị tài liệu tri thức', icon: Bot, requiredPermission: '', anyPermissions: ['ai.chatbot', 'system.manage'] },
+  { to: '/ai', label: 'Trợ lý AI', description: 'Chatbot RAG, Text-to-SQL chỉ đọc và quản trị tài liệu tri thức', icon: Bot, requiredPermission: '', anyPermissions: ['ai.chatbot', 'ai.text_to_sql', 'system.manage'] },
 ];
 
 export function navItemsForUser(user: AuthUser): DashboardNavItem[] {

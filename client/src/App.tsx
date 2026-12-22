@@ -251,7 +251,7 @@ export default function App() {
           <Route path="/finance/profitability" element={<RequirePermission permission="finance.view"><ProfitabilityPage /></RequirePermission>} />
           <Route path="/support" element={<RequireAnyPermission permissions={['ticket.view', 'ticket.create', 'ticket.resolve', 'notification.view']}><SupportPage /></RequireAnyPermission>} />
           <Route path="/erp/payroll" element={<RequireAnyPermission permissions={['payroll.manage', 'payroll.approve', 'payroll.view_own']}><PayrollPage /></RequireAnyPermission>} />
-          <Route path="/ai" element={<RequireAnyPermission permissions={['ai.chatbot', 'system.manage']}><AiPage /></RequireAnyPermission>} />
+          <Route path="/ai" element={<RequireAnyPermission permissions={['ai.chatbot', 'ai.text_to_sql', 'system.manage']}><AiPage /></RequireAnyPermission>} />
         </Route>
         <Route
           element={

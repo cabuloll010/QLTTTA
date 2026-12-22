@@ -54,18 +54,18 @@ beforeAll(async () => {
 });
 beforeEach(() => { createMock.mockReset(); resetAiClientForTests(); });
 afterAll(async () => {
-  await prisma.auditLog.deleteMany({ where: { entity: 'KnowledgeDocument', entityId: { in: docIds } } });
   await prisma.aiQueryLog.deleteMany({ where: { userId: { in: userIds }, feature: 'CHATBOT_RAG' } });
   await prisma.knowledgeDocument.deleteMany({ where: { id: { in: docIds } } });
   await prisma.refreshToken.deleteMany({ where: { userId: { in: userIds } } });
   await prisma.userRole.deleteMany({ where: { userId: { in: userIds } } });
-  await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  await prisma.user.updateMany({ where: { id: { in: userIds } }, data: { status: 'INACTIVE' } });
   await prisma.rolePermission.deleteMany({ where: { roleId: { in: roleIds } } });
   await prisma.role.deleteMany({ where: { id: { in: roleIds } } });
 });
 
 describe('Lát 6.2 — Chatbot RAG và quản trị tài liệu tri thức', () => {
   it('chặn RBAC, validate payload, CRUD quản trị, chỉ truy xuất tài liệu active và trả nguồn', async () => {
+
     const denied = await request(api).get('/api/ai/knowledge').set(auth(studentToken));
     expect(denied.status).toBe(403);
 

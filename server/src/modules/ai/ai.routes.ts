@@ -10,8 +10,10 @@ import {
   knowledgeDeleteController,
   knowledgeListController,
   knowledgeUpdateController,
+  textToSqlController,
+  textToSqlSamplesController,
 } from './ai.controller';
-import { chatSchema, knowledgeCreateSchema, knowledgeListSchema, knowledgeUpdateSchema } from './ai.schema';
+import { chatSchema, knowledgeCreateSchema, knowledgeListSchema, knowledgeUpdateSchema, textToSqlSchema } from './ai.schema';
 
 export const aiRouter = Router();
 aiRouter.use(authenticate);
@@ -97,3 +99,38 @@ aiRouter.delete('/knowledge/:documentId', requirePermission('system.manage'), as
  *       403: { description: FORBIDDEN }
  */
 aiRouter.post('/chat', requireAnyPermission(['ai.chatbot', 'system.manage']), validateBody(chatSchema), asyncHandler(chatController));
+
+/**
+ * @openapi
+ * /api/ai/text-to-sql/samples:
+ *   get:
+ *     summary: 8 câu hỏi mẫu cho Trợ lý AI Text-to-SQL
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: Danh sách câu hỏi mẫu }
+ */
+aiRouter.get('/text-to-sql/samples', requireAnyPermission(['ai.text_to_sql', 'system.manage']), asyncHandler(textToSqlSamplesController));
+
+/**
+ * @openapi
+ * /api/ai/text-to-sql:
+ *   post:
+ *     summary: Sinh SQL chỉ đọc trên 8 view v_ai_* qua pool ai_readonly, trả bảng và gợi ý biểu đồ
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [question]
+ *             properties:
+ *               question: { type: string, minLength: 5, maxLength: 1000 }
+ *     responses:
+ *       200: { description: Kết quả truy vấn hoặc fallback an toàn }
+ *       400: { description: AI_SQL_BLOCKED hoặc VALIDATION_ERROR }
+ *       403: { description: FORBIDDEN }
+ */
+aiRouter.post('/text-to-sql', requireAnyPermission(['ai.text_to_sql', 'system.manage']), validateBody(textToSqlSchema), asyncHandler(textToSqlController));
