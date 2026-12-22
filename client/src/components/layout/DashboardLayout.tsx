@@ -203,14 +203,24 @@ export default function DashboardLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useCommandPaletteOpen();
   const notifications = useQuery({ queryKey: ['notifications', 'header'], queryFn: () => apiFetch<{ rows: Array<{ id: string; title: string; body: string; isRead: boolean; createdAt: string }>; unreadCount: number }>('/api/notifications?limit=8'), enabled: Boolean(user?.permissions.includes('notification.view')), refetchInterval: user?.permissions.includes('notification.view') ? 60000 : false });
+  const branch = useQuery({ queryKey: ['header-branch', user?.branchId], queryFn: () => apiFetch<{ branch: { name: string } }>(`/api/branches/${user?.branchId}`), enabled: Boolean(user?.branchId && (user.permissions.includes('branch.view') || user.permissions.includes('system.manage'))), staleTime: 5 * 60 * 1000 });
 
   useEffect(() => {
     setMobileNavOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setMobileNavOpen(false); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', onKeyDown); };
+  }, [mobileNavOpen]);
+
   if (!user) return null;
   const items = navItemsForUser(user);
-  const activeTitle = [...items].sort((a, b) => b.to.length - a.to.length).find((item) => location.pathname.startsWith(item.to))?.label ?? 'Meridian';
+  const activeTitle = [...items].sort((a, b) => b.to.length - a.to.length).find((item) => location.pathname === item.to || (item.to !== '/admin' && location.pathname.startsWith(`${item.to}/`)))?.label ?? 'Meridian';
 
   async function handleLogout() {
     await logout();
@@ -218,11 +228,12 @@ export default function DashboardLayout() {
   }
 
   const sidebar = (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center gap-2 border-b border-line px-5">
-        <span className="text-[15px] font-semibold tracking-tight text-brand">Meridian English</span>
+    <div className="flex h-full flex-col bg-white">
+      <div className="flex h-[72px] items-center gap-3 border-b border-line px-5">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-white shadow-sm"><GraduationCap size={20} strokeWidth={1.9} /></span>
+        <span className="min-w-0"><span className="block font-display text-[15px] font-bold tracking-tight text-ink">Meridian</span><span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">English ERP</span></span>
       </div>
-      <nav className="flex-1 space-y-1 p-3" aria-label="Điều hướng quản trị">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Điều hướng quản trị">
         {items.map((item) => {
           const Icon = item.icon;
           return (
@@ -231,13 +242,16 @@ export default function DashboardLayout() {
               to={item.to}
               end={item.to === '/admin'}
               className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium ${
-                  isActive ? 'bg-slate-100 text-brand' : 'text-muted hover:bg-slate-50 hover:text-ink'
+                `group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                  isActive ? 'bg-blue-50 text-brand' : 'text-muted hover:bg-slate-50 hover:text-ink'
                 }`
               }
             >
-              <Icon size={17} strokeWidth={1.75} />
-              {item.label}
+              {({ isActive }) => <>
+                <Icon size={17} strokeWidth={1.8} className={isActive ? 'text-brand' : 'text-slate-400 group-hover:text-brand'} />
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {isActive && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />}
+              </>}
             </NavLink>
           );
         })}
@@ -250,6 +264,7 @@ export default function DashboardLayout() {
           <span className="min-w-0">
             <span className="block truncate text-[13px] font-medium text-ink">{user.fullName}</span>
             <span className="block truncate text-[11px] text-muted">{roleLabel(user.roles)}</span>
+            {user.branchId && (user.permissions.includes('branch.view') || user.permissions.includes('system.manage')) && branch.data?.data.branch.name && <span className="block truncate text-[10px] text-slate-400">{branch.data.data.branch.name}</span>}
           </span>
         </div>
       </div>
@@ -260,21 +275,20 @@ export default function DashboardLayout() {
     <div className="min-h-screen bg-canvas text-ink">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-line bg-white lg:block">{sidebar}</aside>
 
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="presentation">
-          <div className="absolute inset-0 bg-slate-900/30" onClick={() => setMobileNavOpen(false)} />
-          <aside className="relative h-full w-60 border-r border-line bg-white shadow-md">
-            <button
-              onClick={() => setMobileNavOpen(false)}
-              aria-label="Đóng menu"
-              className="absolute right-2 top-4 rounded-md p-1.5 text-muted hover:bg-slate-50"
-            >
-              <X size={18} strokeWidth={1.75} />
-            </button>
-            {sidebar}
-          </aside>
-        </div>
-      )}
+      <div className={`fixed inset-0 z-40 lg:hidden ${mobileNavOpen ? 'pointer-events-auto' : 'pointer-events-none'}`} role="presentation" aria-hidden={!mobileNavOpen}>
+        <div className={`absolute inset-0 bg-slate-950/35 transition-opacity duration-200 ${mobileNavOpen ? 'opacity-100' : 'opacity-0'}`} onClick={() => setMobileNavOpen(false)} />
+        <aside className={`relative h-full w-[min(19rem,86vw)] border-r border-line bg-white shadow-[var(--shadow-float)] transition-transform duration-200 ease-out ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+          <button
+            onClick={() => setMobileNavOpen(false)}
+            aria-label="Đóng menu"
+            tabIndex={mobileNavOpen ? 0 : -1}
+            className="absolute right-2 top-4 z-10 rounded-lg p-2 text-muted hover:bg-slate-50"
+          >
+            <X size={18} strokeWidth={1.75} />
+          </button>
+          {sidebar}
+        </aside>
+      </div>
 
       <div className="lg:pl-60">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-white px-4 sm:px-6">
@@ -288,7 +302,12 @@ export default function DashboardLayout() {
             </button>
             <span className="text-sm font-semibold text-ink">{activeTitle}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-50 text-[10px] font-bold text-brand xl:hidden">{initials(user.fullName)}</span>
+            <div className="hidden min-w-0 text-right xl:block">
+              <p className="max-w-48 truncate text-[11px] font-semibold text-ink">{roleLabel(user.roles)}</p>
+              {user.branchId && <p className="max-w-48 truncate text-[10px] text-muted">{branch.data?.data.branch.name ?? 'Đang tải chi nhánh…'}</p>}
+            </div>
             <button
               onClick={() => setPaletteOpen(true)}
               className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-xs text-muted hover:bg-slate-50"
