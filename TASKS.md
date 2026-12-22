@@ -53,7 +53,7 @@
 
 ## Phase 6 — 8 Năng lực AI chạy thật (`beeknoee` + `pgvector`)
 - [x] `6.1` AI client wrapper (timeout, retry, structured JSON validation bằng Zod, log vào `AiQueryLog`, fallback thân thiện). Đã nâng `requestAiJson` dùng Zod schema, timeout cấu hình, retry tối đa 2 lần, phân loại `TIMEOUT`/`ERROR`/`SUCCESS`, ghi `AiQueryLog` cho cả nhánh thiếu cấu hình và fallback thân thiện; test `ai-client.test.ts` (4/4), server/client `tsc --noEmit` và client build đạt trên `meridian_erp_e2e`.
-- [ ] `6.2` **Chatbot RAG** trên bảng `KnowledgeDocument` (`pgvector`) + trang quản trị tài liệu nội quy/khóa học.
+- [x] `6.2` **Chatbot RAG** trên bảng `KnowledgeDocument` (`pgvector`) + trang quản trị tài liệu nội quy/khóa học. API `/api/ai/chat` chỉ truy xuất tài liệu active, trả nguồn; pgvector embedding/retrieval dùng khi cấu hình embedding có sẵn, lexical retrieval an toàn làm fallback khi chưa cấu hình. Trang `/ai` hỗ trợ hỏi đáp, CRUD/lưu trữ mềm tài liệu, URL filter, loading/empty/error state; RBAC `ai.chatbot`/`system.manage`, AuditLog và kiểm thử mock `ai-rag.test.ts`. Server/client type-check, client build và 5/5 test AI (6.1+6.2) đạt trên `meridian_erp_e2e`.
 - [ ] `6.3` **Trợ lý AI Text-to-SQL** (dùng connection pool `ai_readonly`, chỉ 8 views `v_ai_*`, trả bảng + chart gợi ý) + nút bấm nhanh 8 câu hỏi mẫu.
 - [ ] `6.4` **AI Chấm nháp Writing** theo rubric 4 tiêu chí (trả JSON + gạch lỗi, giảng viên duyệt).
 - [ ] `6.5` **AI Sinh câu hỏi trắc nghiệm** lưu vào `QuestionBank` trạng thái `DRAFT`.

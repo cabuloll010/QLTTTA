@@ -1,0 +1,32 @@
+import type { Request, Response } from 'express';
+import type { AuthContext } from '../../middlewares/auth';
+import { sendSuccess } from '../../utils/apiResponse';
+import { createKnowledge, deleteKnowledge, listKnowledge, ragChat, updateKnowledge } from './ai.service';
+import type { KnowledgeCreateInput, KnowledgeListQuery, KnowledgeUpdateInput } from './ai.schema';
+
+function ctx(req: Request): AuthContext {
+  if (!req.auth) throw new Error('AI controller requires authentication');
+  return req.auth;
+}
+function param(req: Request, key: string): string {
+  const value = req.params[key];
+  return Array.isArray(value) ? value[0] : value ?? '';
+}
+
+export async function knowledgeListController(req: Request, res: Response) {
+  const result = await listKnowledge(ctx(req), (req.validatedQuery ?? {}) as KnowledgeListQuery);
+  sendSuccess(res, { documents: result.rows }, result.meta);
+}
+export async function knowledgeCreateController(req: Request, res: Response) {
+  sendSuccess(res, { document: await createKnowledge(ctx(req), req.body as KnowledgeCreateInput, req) }, undefined, 201);
+}
+export async function knowledgeUpdateController(req: Request, res: Response) {
+  sendSuccess(res, { document: await updateKnowledge(ctx(req), param(req, 'documentId'), req.body as KnowledgeUpdateInput, req) });
+}
+export async function knowledgeDeleteController(req: Request, res: Response) {
+  sendSuccess(res, { document: await deleteKnowledge(ctx(req), param(req, 'documentId'), req) });
+}
+export async function chatController(req: Request, res: Response) {
+  const input = req.body as { question: string };
+  sendSuccess(res, await ragChat(ctx(req), input.question));
+}

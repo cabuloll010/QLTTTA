@@ -95,4 +95,20 @@ async function writeLog(input: AiJsonInput<unknown>, model: string, summary: str
 
 export const aiJsonObjectSchema = z.record(z.string(), z.unknown());
 
+/** Optional embedding call for pgvector RAG; returns null when not configured or unavailable. */
+export async function createEmbedding(text: string): Promise<number[] | null> {
+  if (!env.isEmbeddingConfigured || !env.AI_EMBEDDING_MODEL) return null;
+  const baseURL = env.AI_EMBEDDING_BASE_URL ?? env.AI_BASE_URL;
+  const apiKey = env.AI_EMBEDDING_API_KEY ?? env.AI_API_KEY;
+  if (!baseURL || !apiKey) return null;
+  try {
+    const embeddingClient = new OpenAI({ baseURL, apiKey, timeout: 15000, maxRetries: 0 });
+    const response = await embeddingClient.embeddings.create({ model: env.AI_EMBEDDING_MODEL, input: text.slice(0, 8000) });
+    const vector = response.data[0]?.embedding;
+    return Array.isArray(vector) && vector.length > 0 ? vector : null;
+  } catch {
+    return null;
+  }
+}
+
 export function resetAiClientForTests(): void { client = null; }

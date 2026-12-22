@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Award, BadgePercent, Wallet, Banknote, BarChart3, BookOpen, Bell, Building2, CalendarDays, Command, GraduationCap, HardDrive, LayoutDashboard, Library, LogOut, Phone, Menu, Search, ShieldCheck, UsersRound, ClipboardList, X } from 'lucide-react';
+import { Award, BadgePercent, Bot, Wallet, Banknote, BarChart3, BookOpen, Bell, Building2, CalendarDays, Command, GraduationCap, HardDrive, LayoutDashboard, Library, LogOut, Phone, Menu, Search, ShieldCheck, UsersRound, ClipboardList, X } from 'lucide-react';
 import { useAuth, type AuthUser } from '../../app/AuthProvider';
 import { apiFetch } from '../../lib/api';
 
@@ -34,6 +34,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/erp/exams', label: 'Ngân hàng & Thi online', description: 'Tạo ngân hàng câu hỏi và tổ chức thi trực tuyến', icon: ClipboardList, requiredPermission: 'lms.view' },
   { to: '/erp/grades', label: 'Bảng điểm & đánh giá', description: 'Điểm bốn kỹ năng, tiến bộ và sổ liên lạc', icon: ClipboardList, requiredPermission: 'lms.view' },
   { to: '/erp/certificates', label: 'Chứng chỉ hoàn thành', description: 'Xét tốt nghiệp, cấp PDF QR và thu hồi chứng chỉ', icon: Award, requiredPermission: 'certificate.view' },
+  { to: '/ai', label: 'Trợ lý AI', description: 'Chatbot RAG trên tài liệu nội bộ và quản trị tài liệu tri thức', icon: Bot, requiredPermission: '', anyPermissions: ['ai.chatbot', 'system.manage'] },
 ];
 
 export function navItemsForUser(user: AuthUser): DashboardNavItem[] {

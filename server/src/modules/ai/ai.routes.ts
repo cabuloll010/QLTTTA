@@ -1,0 +1,99 @@
+import { Router } from 'express';
+import { authenticate } from '../../middlewares/auth';
+import { asyncHandler } from '../../middlewares/errorHandler';
+import { requireAnyPermission, requirePermission } from '../../middlewares/rbac';
+import { validateBody } from '../../middlewares/validate';
+import { validateQuery } from '../../middlewares/validateQuery';
+import {
+  chatController,
+  knowledgeCreateController,
+  knowledgeDeleteController,
+  knowledgeListController,
+  knowledgeUpdateController,
+} from './ai.controller';
+import { chatSchema, knowledgeCreateSchema, knowledgeListSchema, knowledgeUpdateSchema } from './ai.schema';
+
+export const aiRouter = Router();
+aiRouter.use(authenticate);
+
+/**
+ * @openapi
+ * /api/ai/knowledge:
+ *   get:
+ *     summary: Danh sách tài liệu tri thức cho chatbot RAG
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { in: query, name: search, schema: { type: string } }
+ *       - { in: query, name: category, schema: { type: string, enum: [POLICY, COURSE, FAQ, SCHEDULE] } }
+ *       - { in: query, name: page, schema: { type: integer, default: 1 } }
+ *       - { in: query, name: limit, schema: { type: integer, default: 20 } }
+ *     responses:
+ *       200: { description: Danh sách tài liệu nội quy/khóa học }
+ *       403: { description: FORBIDDEN }
+ */
+aiRouter.get('/knowledge', requirePermission('system.manage'), validateQuery(knowledgeListSchema), asyncHandler(knowledgeListController));
+
+/**
+ * @openapi
+ * /api/ai/knowledge:
+ *   post:
+ *     summary: Tạo tài liệu tri thức (ghi AuditLog, tạo embedding nếu cấu hình pgvector)
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       201: { description: Tài liệu đã tạo }
+ *       400: { description: VALIDATION_ERROR }
+ *       403: { description: FORBIDDEN }
+ */
+aiRouter.post('/knowledge', requirePermission('system.manage'), validateBody(knowledgeCreateSchema), asyncHandler(knowledgeCreateController));
+
+/**
+ * @openapi
+ * /api/ai/knowledge/{documentId}:
+ *   patch:
+ *     summary: Cập nhật tài liệu tri thức
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters: [{ in: path, name: documentId, required: true, schema: { type: string, format: uuid } }]
+ *     responses:
+ *       200: { description: Tài liệu đã cập nhật }
+ *       404: { description: NOT_FOUND }
+ */
+aiRouter.patch('/knowledge/:documentId', requirePermission('system.manage'), validateBody(knowledgeUpdateSchema), asyncHandler(knowledgeUpdateController));
+
+/**
+ * @openapi
+ * /api/ai/knowledge/{documentId}:
+ *   delete:
+ *     summary: Lưu trữ mềm tài liệu tri thức
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters: [{ in: path, name: documentId, required: true, schema: { type: string, format: uuid } }]
+ *     responses:
+ *       200: { description: Tài liệu đã lưu trữ }
+ */
+aiRouter.delete('/knowledge/:documentId', requirePermission('system.manage'), asyncHandler(knowledgeDeleteController));
+
+/**
+ * @openapi
+ * /api/ai/chat:
+ *   post:
+ *     summary: Chatbot RAG trên KnowledgeDocument, trả nguồn trích dẫn và fallback an toàn
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [question]
+ *             properties:
+ *               question: { type: string, minLength: 3, maxLength: 2000 }
+ *     responses:
+ *       200: { description: Câu trả lời kèm nguồn tài liệu }
+ *       400: { description: VALIDATION_ERROR }
+ *       403: { description: FORBIDDEN }
+ */
+aiRouter.post('/chat', requireAnyPermission(['ai.chatbot', 'system.manage']), validateBody(chatSchema), asyncHandler(chatController));
