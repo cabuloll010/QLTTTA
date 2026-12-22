@@ -52,7 +52,7 @@
 - [x] `5.7` Test tự động `finance.test.ts` (voucher race condition, chia đợt cộng đúng tổng, webhook idempotency). `server/tests/finance.test.ts` kiểm chứng race voucher 2 request/1 lượt (200+409, usedCount=1, 1 audit), chia đợt số lẻ 5.000.001₫ cộng đúng tổng và tái chia 7 đợt giữ nguyên tổng, webhook replay/đua đồng thời chỉ cộng tiền một lần với 1 audit settle, chặn sai chữ ký/sai số tiền, RBAC/IDOR chi nhánh. Chạy cùng 7 suite Phase 5 khác và `vouchers.test.ts` đạt; server/client `tsc --noEmit` và client build đạt.
 
 ## Phase 6 — 8 Năng lực AI chạy thật (`beeknoee` + `pgvector`)
-- [ ] `6.1` AI client wrapper (timeout, retry, structured JSON validation bằng Zod, log vào `AiQueryLog`, fallback thân thiện).
+- [x] `6.1` AI client wrapper (timeout, retry, structured JSON validation bằng Zod, log vào `AiQueryLog`, fallback thân thiện). Đã nâng `requestAiJson` dùng Zod schema, timeout cấu hình, retry tối đa 2 lần, phân loại `TIMEOUT`/`ERROR`/`SUCCESS`, ghi `AiQueryLog` cho cả nhánh thiếu cấu hình và fallback thân thiện; test `ai-client.test.ts` (4/4), server/client `tsc --noEmit` và client build đạt trên `meridian_erp_e2e`.
 - [ ] `6.2` **Chatbot RAG** trên bảng `KnowledgeDocument` (`pgvector`) + trang quản trị tài liệu nội quy/khóa học.
 - [ ] `6.3` **Trợ lý AI Text-to-SQL** (dùng connection pool `ai_readonly`, chỉ 8 views `v_ai_*`, trả bảng + chart gợi ý) + nút bấm nhanh 8 câu hỏi mẫu.
 - [ ] `6.4` **AI Chấm nháp Writing** theo rubric 4 tiêu chí (trả JSON + gạch lỗi, giảng viên duyệt).

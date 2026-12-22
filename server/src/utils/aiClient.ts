@@ -1,56 +1,98 @@
 import OpenAI from 'openai';
+import { z, type ZodType } from 'zod';
 import { env } from '../config/env';
+import { prisma } from '../config/prisma';
 import { logger } from '../config/logger';
 
 let client: OpenAI | null = null;
 
 export interface AiResult<T> {
   ok: boolean;
-  data?: T;
+  data: T;
   reason?: 'not_configured' | 'provider_error' | 'invalid_response';
 }
 
-/** Returns a safe fallback rather than throwing when AI is absent or unavailable. */
-export async function requestAiJson<T>(input: {
+export interface AiJsonInput<T> {
+  feature: string;
+  userId?: string;
   system: string;
   prompt: string;
   fallback: T;
-  parse: (value: unknown) => T | null;
+  schema: ZodType<T>;
   timeoutMs?: number;
-}): Promise<AiResult<T>> {
+  model?: string;
+  maxAttempts?: number;
+}
+
+/** Shared AI gateway client. Provider output is untrusted and is validated before use. */
+export async function requestAiJson<T>(input: AiJsonInput<T>): Promise<AiResult<T>> {
+  const model = input.model ?? env.AI_MODEL_DEFAULT;
+  const summary = input.prompt.replace(/\s+/g, ' ').slice(0, 500);
+  const started = Date.now();
+  let status = 'ERROR';
+  let errorMessage: string | undefined;
+  let promptTokens: number | undefined;
+  let completionTokens: number | undefined;
+
   if (!env.isAiConfigured || !env.AI_BASE_URL || !env.AI_API_KEY) {
+    status = 'ERROR';
+    errorMessage = 'AI chưa được cấu hình';
+    await writeLog(input, model, summary, started, status, errorMessage);
     return { ok: false, data: input.fallback, reason: 'not_configured' };
   }
 
   try {
-    client ??= new OpenAI({
-      baseURL: env.AI_BASE_URL,
-      apiKey: env.AI_API_KEY,
-      timeout: input.timeoutMs ?? 8000,
-      maxRetries: 0,
-    });
-    const response = await client.chat.completions.create({
-      model: env.AI_MODEL_DEFAULT,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: input.system },
-        { role: 'user', content: input.prompt },
-      ],
-    });
-    const content = response.choices[0]?.message.content;
-    if (!content) return { ok: false, data: input.fallback, reason: 'invalid_response' };
-    const parsed = input.parse(JSON.parse(content) as unknown);
-    return parsed === null
-      ? { ok: false, data: input.fallback, reason: 'invalid_response' }
-      : { ok: true, data: parsed };
-  } catch (error) {
-    logger.warn('AI không khả dụng; dùng fallback an toàn', {
-      reason: error instanceof Error ? error.message : 'unknown',
-    });
-    return {
-      ok: false,
-      data: input.fallback,
-      reason: env.isAiConfigured ? 'provider_error' : 'not_configured',
-    };
+    client ??= new OpenAI({ baseURL: env.AI_BASE_URL, apiKey: env.AI_API_KEY, timeout: input.timeoutMs ?? 25000, maxRetries: 0 });
+    let lastReason: 'provider_error' | 'invalid_response' = 'provider_error';
+    const maxAttempts = Math.max(1, Math.min(input.maxAttempts ?? 2, 3));
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      try {
+        const response = await client.chat.completions.create({
+          model,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: input.system },
+            { role: 'user', content: attempt === 0 ? input.prompt : `${input.prompt}\n\nLần trước JSON không hợp lệ. Hãy trả về JSON đúng schema, không thêm giải thích.` },
+          ],
+        }, { timeout: input.timeoutMs ?? 25000 });
+        promptTokens = response.usage?.prompt_tokens;
+        completionTokens = response.usage?.completion_tokens;
+        const content = response.choices[0]?.message.content;
+        let parsedJson: unknown;
+        try { parsedJson = content ? JSON.parse(content) as unknown : null; } catch { parsedJson = null; }
+        const parsed = input.schema.safeParse(parsedJson);
+        if (parsed.success) {
+          status = 'SUCCESS';
+          errorMessage = undefined;
+          return { ok: true, data: parsed.data };
+        }
+        lastReason = 'invalid_response';
+      } catch (error) {
+        lastReason = 'provider_error';
+        const name = error instanceof Error ? error.name : '';
+        const message = error instanceof Error ? error.message : '';
+        const isTimeout = name === 'APIConnectionTimeoutError' || name === 'TimeoutError' || /timeout|timed out/i.test(message);
+        status = isTimeout ? 'TIMEOUT' : 'ERROR';
+        errorMessage = message.slice(0, 300) || 'Lỗi nhà cung cấp AI';
+        if (attempt + 1 >= (input.maxAttempts ?? 2)) break;
+      }
+    }
+    status = lastReason === 'invalid_response' ? 'ERROR' : status === 'TIMEOUT' ? 'TIMEOUT' : 'ERROR';
+    errorMessage ??= 'AI trả dữ liệu không đúng định dạng';
+    return { ok: false, data: input.fallback, reason: lastReason };
+  } finally {
+    await writeLog(input, model, summary, started, status, errorMessage, promptTokens, completionTokens);
   }
 }
+
+async function writeLog(input: AiJsonInput<unknown>, model: string, summary: string, started: number, status: string, errorMessage?: string, promptTokens?: number, completionTokens?: number) {
+  try {
+    await prisma.aiQueryLog.create({ data: { userId: input.userId, feature: input.feature, model, promptSummary: summary, status, latencyMs: Date.now() - started, promptTokens, completionTokens, errorMessage } });
+  } catch (error) {
+    logger.warn('Không thể ghi AiQueryLog', { reason: error instanceof Error ? error.message : 'unknown' });
+  }
+}
+
+export const aiJsonObjectSchema = z.record(z.string(), z.unknown());
+
+export function resetAiClientForTests(): void { client = null; }
