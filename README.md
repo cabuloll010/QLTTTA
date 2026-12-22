@@ -98,10 +98,20 @@ Sau khi xong Phase 0, bạn chỉ cần lặp đúng quy trình:
 
 ---
 
-## 5. Chiến lược dùng token `beeknoee`
+## 5. Tài khoản mẫu (Demo)
 
-* **Mặc định (cày code tuần tự 0₫):** Cấu hình model **`bee-tok/deepseek-v4.1-flash-1214`** (đã nạp 20.000₫ mở trần **2.000 RPD / 50 RPM**). Chỉ chạy 1 terminal Claude Code CLI tuần tự để tránh lỗi `429`.
-* **Dự phòng / đa luồng:** Chỉ chuyển sang **`deepseek/deepseek-v4.1-flash-1214`** (125 tok/s, 500 RPM, không giới hạn RPD, trừ vào ví 20k) khi chạy song song nhiều agent (code + test + docs) hoặc gặp bug gấp sát ngày nộp.
+Các tài khoản seed dưới đây dùng chung mật khẩu `ChangeMe@2026` trong môi trường local/demo; mật khẩu được cấu hình qua `DEMO_PASSWORD` trong `.env`.
+
+| Vai trò | Email | Phạm vi |
+| :--- | :--- | :--- |
+| `SUPER_ADMIN` | `admin@meridian.edu.vn` | Toàn chuỗi (mặc định Thủ Đức) |
+| `BRANCH_MANAGER` | `quanly.thuduc@meridian.edu.vn` | Cơ sở 1 – Thủ Đức |
+| `COUNSELOR` | `tuvan.binhthanh@meridian.edu.vn` | Cơ sở 2 – Bình Thạnh |
+| `ACCOUNTANT` | `ketoan@meridian.edu.vn` | Toàn chuỗi |
+| `TEACHER` | `gv.minhthu@meridian.edu.vn` | Cơ sở 1 – Thủ Đức |
+| `STUDENT` | `hv.minhanh@meridian.edu.vn` | Cơ sở 1 – Thủ Đức |
+
+> Khi deploy production, hãy đổi mật khẩu và tắt đăng nhập demo (`ENABLE_DEMO_LOGIN=false`, `VITE_ENABLE_DEMO_LOGIN=false`).
 
 ---
 
