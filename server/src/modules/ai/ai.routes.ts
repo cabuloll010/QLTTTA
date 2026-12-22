@@ -18,8 +18,13 @@ import {
   questionGenController,
   receiptOcrController,
   attendanceOcrController,
+  roadmapController,
+  dropoutController,
+  forecastController,
+  placementAttemptsController,
+  dropoutCandidatesController,
 } from './ai.controller';
-import { chatSchema, knowledgeCreateSchema, knowledgeListSchema, knowledgeUpdateSchema, questionGenSchema, textToSqlSchema, writingDraftSchema, ocrSchema } from './ai.schema';
+import { chatSchema, knowledgeCreateSchema, knowledgeListSchema, knowledgeUpdateSchema, questionGenSchema, textToSqlSchema, writingDraftSchema, ocrSchema, roadmapSchema, dropoutSchema, forecastSchema } from './ai.schema';
 
 export const aiRouter = Router();
 aiRouter.use(authenticate);
@@ -227,3 +232,36 @@ aiRouter.post('/ocr/attendance', requireAnyPermission(['ai.ocr', 'system.manage'
   req.verifiedUpload = await verifyUploadedFile(req.file);
   await attendanceOcrController(req, res);
 }));
+
+/** @openapi
+ * /api/ai/roadmap:
+ *   post:
+ *     summary: Gợi ý lộ trình từ kết quả Placement Test và khóa học có thật
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     responses: { 200: { description: Lộ trình tham khảo, khóa gắn bằng ID thật và trạng thái DRAFT }, 403: { description: FORBIDDEN } }
+ */
+aiRouter.get('/roadmap/attempts', requireAnyPermission(['ai.forecast', 'system.manage']), asyncHandler(placementAttemptsController));
+aiRouter.post('/roadmap', requireAnyPermission(['ai.forecast', 'system.manage']), validateBody(roadmapSchema), asyncHandler(roadmapController));
+
+/** @openapi
+ * /api/ai/dropout-risk:
+ *   post:
+ *     summary: Tính điểm nguy cơ bỏ học deterministic 0–100 kèm gợi ý can thiệp
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     responses: { 200: { description: Risk score tính từ chuyên cần, bài trễ, biến động điểm }, 403: { description: FORBIDDEN } }
+ */
+aiRouter.get('/dropout-risk/candidates', requireAnyPermission(['ai.dropout_risk', 'system.manage']), asyncHandler(dropoutCandidatesController));
+aiRouter.post('/dropout-risk', requireAnyPermission(['ai.dropout_risk', 'system.manage']), validateBody(dropoutSchema), asyncHandler(dropoutController));
+
+/** @openapi
+ * /api/ai/forecast:
+ *   get:
+ *     summary: Forecast doanh thu baseline và tỷ lệ lấp đầy từ dữ liệu thật
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters: [{ in: query, name: branchId, schema: { type: string, format: uuid } }, { in: query, name: months, schema: { type: integer, minimum: 3, maximum: 12, default: 6 } }]
+ *     responses: { 200: { description: Dự báo baseline thống kê kèm giải thích }, 403: { description: FORBIDDEN } }
+ */
+aiRouter.get('/forecast', requireAnyPermission(['ai.forecast', 'system.manage']), validateQuery(forecastSchema), asyncHandler(forecastController));

@@ -6,6 +6,7 @@ import { askTextToSql, listSampleQuestions } from './textToSql.service';
 import { draftWritingFeedback } from './writing.service';
 import { generateQuestions } from './questionGen.service';
 import { ocrAttendanceSheet, ocrPaymentReceipt } from './ocr.service';
+import { forecastOperations, listDropoutCandidates, listPlacementAttempts, makePlacementRoadmap, scoreDropoutRisk } from './analytics.service';
 import type { KnowledgeCreateInput, KnowledgeListQuery, KnowledgeUpdateInput, QuestionGenInput } from './ai.schema';
 import type { VerifiedUpload } from '../../middlewares/upload';
 
@@ -54,4 +55,19 @@ export async function receiptOcrController(req: Request, res: Response) {
 }
 export async function attendanceOcrController(req: Request, res: Response) {
   sendSuccess(res, await ocrAttendanceSheet(ctx(req), req.verifiedUpload as VerifiedUpload, req), undefined, 201);
+}
+export async function roadmapController(req: Request, res: Response) {
+  sendSuccess(res, { roadmap: await makePlacementRoadmap(ctx(req), (req.body as { placementAttemptId: string }).placementAttemptId, req) });
+}
+export async function dropoutController(req: Request, res: Response) {
+  sendSuccess(res, { risk: await scoreDropoutRisk(ctx(req), (req.body as { enrollmentId: string }).enrollmentId, req) });
+}
+export async function forecastController(req: Request, res: Response) {
+  sendSuccess(res, { forecast: await forecastOperations(ctx(req), req.validatedQuery as { branchId?: string; months: number }, req) });
+}
+export async function placementAttemptsController(req: Request, res: Response) {
+  sendSuccess(res, { attempts: await listPlacementAttempts(ctx(req)) });
+}
+export async function dropoutCandidatesController(req: Request, res: Response) {
+  sendSuccess(res, { enrollments: await listDropoutCandidates(ctx(req)) });
 }

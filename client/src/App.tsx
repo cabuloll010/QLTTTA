@@ -25,6 +25,7 @@ import ProfitabilityPage from './features/finance/ProfitabilityPage';
 import SupportPage from './features/support/SupportPage';
 import RoleDashboardPage from './features/reports/RoleDashboardPage';
 import AiPage from './features/ai/AiPage';
+import AiInsightsPanel from './features/ai/AiInsightsPanel';
 import PayrollPage from './features/payroll/PayrollPage';
 import { RequireAnyPermission } from './app/RouteGuards';
 import VerifyPage from './features/certificates/VerifyPage';
@@ -252,6 +253,8 @@ export default function App() {
           <Route path="/support" element={<RequireAnyPermission permissions={['ticket.view', 'ticket.create', 'ticket.resolve', 'notification.view']}><SupportPage /></RequireAnyPermission>} />
           <Route path="/erp/payroll" element={<RequireAnyPermission permissions={['payroll.manage', 'payroll.approve', 'payroll.view_own']}><PayrollPage /></RequireAnyPermission>} />
           <Route path="/ai" element={<RequireAnyPermission permissions={['ai.chatbot', 'ai.text_to_sql', 'system.manage']}><AiPage /></RequireAnyPermission>} />
+          <Route path="/ai/insights" element={<RequireAnyPermission permissions={['ai.forecast', 'ai.dropout_risk', 'system.manage']}><AiInsightsPanel /></RequireAnyPermission>} />
+          <Route path="/ai/insights" element={<RequireAnyPermission permissions={['ai.forecast', 'ai.dropout_risk', 'system.manage']}><AiInsightsPanel /></RequireAnyPermission>} />
         </Route>
         <Route
           element={

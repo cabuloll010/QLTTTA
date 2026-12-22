@@ -35,6 +35,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/erp/grades', label: 'Bảng điểm & đánh giá', description: 'Điểm bốn kỹ năng, tiến bộ và sổ liên lạc', icon: ClipboardList, requiredPermission: 'lms.view' },
   { to: '/erp/certificates', label: 'Chứng chỉ hoàn thành', description: 'Xét tốt nghiệp, cấp PDF QR và thu hồi chứng chỉ', icon: Award, requiredPermission: 'certificate.view' },
   { to: '/ai', label: 'Trợ lý AI', description: 'Chatbot RAG, Text-to-SQL chỉ đọc và quản trị tài liệu tri thức', icon: Bot, requiredPermission: '', anyPermissions: ['ai.chatbot', 'ai.text_to_sql', 'system.manage'] },
+  { to: '/ai/insights', label: 'Lộ trình & phân tích AI', description: 'Gợi ý lộ trình đầu vào, nguy cơ bỏ học và forecast vận hành', icon: BarChart3, requiredPermission: '', anyPermissions: ['ai.forecast', 'ai.dropout_risk', 'system.manage'] },
 ];
 
 export function navItemsForUser(user: AuthUser): DashboardNavItem[] {
