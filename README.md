@@ -102,3 +102,37 @@ Sau khi xong Phase 0, bạn chỉ cần lặp đúng quy trình:
 
 * **Mặc định (cày code tuần tự 0₫):** Cấu hình model **`bee-tok/deepseek-v4.1-flash-1214`** (đã nạp 20.000₫ mở trần **2.000 RPD / 50 RPM**). Chỉ chạy 1 terminal Claude Code CLI tuần tự để tránh lỗi `429`.
 * **Dự phòng / đa luồng:** Chỉ chuyển sang **`deepseek/deepseek-v4.1-flash-1214`** (125 tok/s, 500 RPM, không giới hạn RPD, trừ vào ví 20k) khi chạy song song nhiều agent (code + test + docs) hoặc gặp bug gấp sát ngày nộp.
+
+---
+
+## 6. Chạy full stack bằng Docker (profile `prod`)
+
+```bash
+# Chuẩn bị .env (copy từ .env.example, điền khóa thật). Không commit .env.
+docker compose --profile prod up -d --build
+```
+
+* `db` (PostgreSQL 16 + pgvector) và `redis` (7) khởi động trước; `server` tự chạy `prisma migrate deploy` rồi start.
+* `server` nhận `DATABASE_URL`/`REDIS_URL` trỏ tới service nội bộ `db`/`redis`, không publish cổng API ra ngoài.
+* `client` (Nginx) phục vụ SPA tại `http://localhost:5173`, proxy `/api` và `/socket.io` tới `server`.
+* Profile prod tắt đăng nhập demo (`ENABLE_DEMO_LOGIN=false`).
+
+Kiểm tra nhanh: `curl http://localhost:5173/api/health` → `status: ok` (Redis và DB đều `up`).
+
+---
+
+## 7. Kiểm thử, Swagger và kịch bản Demo
+
+| Lệnh | Mục đích |
+| :--- | :--- |
+| `cd server && npx tsc --noEmit && npm test` | Type-check và bộ test API (Vitest + Supertest) trên DB test |
+| `cd client && npx tsc --noEmit && npm run build` | Type-check và build client |
+| `DEMO_PW=<mật khẩu SUPER_ADMIN> node e2e/demo-flow.mjs` (tùy chọn `CHROME_PATH`) | Kịch bản Demo: landing → thi xếp lớp → đăng nhập → học phí → AI → an toàn & giám sát |
+| `http://localhost:4000/api-docs` | Swagger UI (104 đường dẫn, 132 thao tác) |
+
+Ảnh chụp giao diện nằm trong `docs/screenshots/`:
+* `phase7-*-desktop.png` (1280×720) và `phase7-*-mobile.png` (375×812): rà soát toàn bộ màn hình chính.
+* `demo-*.png`: các chặng của kịch bản Demo.
+* `phase7-swagger.png`: Swagger UI.
+
+Sơ đồ ERD và Sequence Diagrams (Mermaid) xem trong `ARCHITECTURE.md` mục 3–4.
