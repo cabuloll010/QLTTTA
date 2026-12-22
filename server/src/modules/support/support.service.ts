@@ -82,12 +82,17 @@ export async function markNotificationsRead(ctx: AuthContext, input: Notificatio
   return { updated: result.count };
 }
 
-/** Helper nội bộ cho các module khác tạo thông báo in-app + Socket.IO (không phát email để tránh gọi mạng trong transaction). */
+/** Tạo thông báo in-app trong transaction; trả về dữ liệu đã render để caller emit Socket.IO sau khi commit. */
 export async function notifyUsersInTx(tx: Prisma.TransactionClient, userIds: string[], payload: { type: string; title: string; body: string; linkUrl?: string }) {
+  const created: Array<ReturnType<typeof notificationView>> = [];
   for (const userId of [...new Set(userIds)]) {
     const row = await tx.notification.create({ data: { userId, type: payload.type, title: payload.title, body: payload.body, channel: 'IN_APP', linkUrl: payload.linkUrl ?? null }, select: notificationSelect });
-    emitToUser(userId, 'notification:new', notificationView(row));
+    created.push(notificationView(row));
   }
+  return created;
+}
+export function emitNotifications(rows: Array<ReturnType<typeof notificationView>>): void {
+  for (const row of rows) emitToUser(row.userId, 'notification:new', row);
 }
 
 const ticketSelect = {
@@ -126,15 +131,16 @@ export async function createTicket(ctx: AuthContext, input: TicketCreateInput, r
   if (!ctx.permissions.has('ticket.create')) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền tạo ticket');
   const meta = metaFromRequest(req);
   try {
-    return await prisma.$transaction(async (tx) => {
+    const outcome = await prisma.$transaction(async (tx) => {
       const ticket = await tx.ticket.create({ data: { code: generateTicketCode(), openerId: ctx.id, category: input.category, subject: input.subject, priority: input.priority, status: 'OPEN', messages: { create: { senderId: ctx.id, content: input.content } } }, select: ticketListSelect });
       await auditInTx(tx, ctx.id, 'TICKET_CREATED', 'Ticket', ticket.id, undefined, { code: ticket.code, category: ticket.category, priority: ticket.priority, subject: ticket.subject }, meta);
       const managers = await tx.user.findMany({ where: { status: 'ACTIVE', branchId: ctx.branchId ?? undefined, userRoles: { some: { role: { rolePermissions: { some: { permission: { code: 'ticket.resolve' } } } } } } }, select: { id: true } });
-      // Notification rows emit after commit to avoid clients observing a notification for a rolled-back ticket.
-    for (const manager of managers) await notifyUsersInTx(tx, [manager.id], { type: 'TICKET_CREATED', title: `Ticket mới: ${ticket.subject}`, body: `Khách ${ctx.fullName} vừa gửi yêu cầu hỗ trợ (${ticket.code}).`, linkUrl: '/support' });
-      emitToBranch(ctx.branchId ?? 'all', 'ticket:new', { id: ticket.id, code: ticket.code, subject: ticket.subject, priority: ticket.priority });
-      return { ticket: ticketListView(ticket) };
+      const notifications = await notifyUsersInTx(tx, managers.map((manager) => manager.id), { type: 'TICKET_CREATED', title: `Ticket mới: ${ticket.subject}`, body: `Khách ${ctx.fullName} vừa gửi yêu cầu hỗ trợ (${ticket.code}).`, linkUrl: '/support' });
+      return { ticket: ticketListView(ticket), notifications };
     });
+    emitNotifications(outcome.notifications);
+    emitToBranch(ctx.branchId ?? 'all', 'ticket:new', { id: outcome.ticket.id, code: outcome.ticket.code, subject: outcome.ticket.subject, priority: outcome.ticket.priority });
+    return { ticket: outcome.ticket };
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') return createTicket(ctx, input, req);
     throw error;
@@ -156,17 +162,18 @@ export async function addTicketMessage(ctx: AuthContext, ticketId: string, conte
   if (!ctx.permissions.has('ticket.create') && !ctx.permissions.has('ticket.resolve')) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền phản hồi ticket');
   const ticket = await loadTicket(ctx, ticketId);
   if (ticket.status === 'CLOSED') throw new AppError(409, 'TICKET_CLOSED', 'Ticket đã đóng, không thể gửi thêm phản hồi');
-  const updated = await prisma.$transaction(async (tx) => {
+  const outcome = await prisma.$transaction(async (tx) => {
     const message = await tx.ticketMessage.create({ data: { ticketId, senderId: ctx.id, content }, select: { id: true, senderId: true, content: true, createdAt: true } });
     const nextStatus = ticket.status === 'OPEN' && ticket.openerId !== ctx.id && ctx.permissions.has('ticket.resolve') ? 'IN_PROGRESS' : ticket.openerId === ctx.id && ticket.status === 'RESOLVED' ? 'OPEN' : ticket.status;
     await tx.ticket.update({ where: { id: ticketId }, data: { status: nextStatus, updatedAt: new Date() } });
     await auditInTx(tx, ctx.id, 'TICKET_MESSAGE_CREATED', 'Ticket', ticketId, { status: ticket.status }, { messageId: message.id, status: nextStatus }, metaFromRequest(req));
     const recipients = new Set<string>([ticket.openerId, ...(ticket.assigneeId ? [ticket.assigneeId] : [])]); recipients.delete(ctx.id);
-    for (const userId of recipients) await notifyUsersInTx(tx, [userId], { type: 'TICKET_REPLY', title: `Phản hồi mới cho ticket ${ticket.code}`, body: content.slice(0, 240), linkUrl: '/support' });
-    return { message: { ...message, createdAt: message.createdAt.toISOString() }, status: nextStatus };
+    const notifications = await notifyUsersInTx(tx, [...recipients], { type: 'TICKET_REPLY', title: `Phản hồi mới cho ticket ${ticket.code}`, body: content.slice(0, 240), linkUrl: '/support' });
+    return { message: { ...message, createdAt: message.createdAt.toISOString() }, status: nextStatus, notifications };
   });
-  emitToUsers([ticket.openerId, ...(ticket.assigneeId ? [ticket.assigneeId] : [])].filter((id) => id !== ctx.id), 'ticket:message', { ticketId, code: ticket.code, message: updated.message });
-  return updated;
+  emitNotifications(outcome.notifications);
+  emitToUsers([ticket.openerId, ...(ticket.assigneeId ? [ticket.assigneeId] : [])].filter((id) => id !== ctx.id), 'ticket:message', { ticketId, code: ticket.code, message: outcome.message });
+  return { message: outcome.message, status: outcome.status };
 }
 
 export async function updateTicket(ctx: AuthContext, ticketId: string, input: TicketUpdateInput, req: Request) {
@@ -181,14 +188,15 @@ export async function updateTicket(ctx: AuthContext, ticketId: string, input: Ti
     if (!assignee || assignee.status !== 'ACTIVE') throw new AppError(404, 'ASSIGNEE_NOT_FOUND', 'Không tìm thấy người xử lý hợp lệ');
     if (!isChainWide(ctx) && assignee.branchId !== ctx.branchId) throw new AppError(403, 'FORBIDDEN', 'Không thể gán ticket cho người ngoài chi nhánh');
   }
-  const updated = await prisma.$transaction(async (tx) => {
+  const outcome = await prisma.$transaction(async (tx) => {
     const row = await tx.ticket.update({ where: { id: ticketId }, data: { ...(input.status ? { status: input.status } : {}), ...(input.priority ? { priority: input.priority } : {}), ...(input.assigneeId !== undefined ? { assigneeId: input.assigneeId } : {}) }, select: ticketListSelect });
     await auditInTx(tx, ctx.id, 'TICKET_UPDATED', 'Ticket', ticketId, { status: ticket.status, assigneeId: ticket.assigneeId, priority: ticket.priority }, { status: row.status, assigneeId: row.assigneeId, priority: row.priority }, metaFromRequest(req));
-    await notifyUsersInTx(tx, [row.openerId], { type: 'TICKET_UPDATED', title: `Ticket ${row.code} đã cập nhật`, body: `Trạng thái hiện tại: ${row.status}.`, linkUrl: '/support' });
-    return row;
+    const notifications = await notifyUsersInTx(tx, [row.openerId], { type: 'TICKET_UPDATED', title: `Ticket ${row.code} đã cập nhật`, body: `Trạng thái hiện tại: ${row.status}.`, linkUrl: '/support' });
+    return { row, notifications };
   });
-  emitToUser(updated.openerId, 'ticket:updated', { id: updated.id, code: updated.code, status: updated.status });
-  return { ticket: ticketListView(updated) };
+  emitNotifications(outcome.notifications);
+  emitToUser(outcome.row.openerId, 'ticket:updated', { id: outcome.row.id, code: outcome.row.code, status: outcome.row.status });
+  return { ticket: ticketListView(outcome.row) };
 }
 
 export function supportConfigStatus() { return { smtpConfigured: env.isSmtpConfigured }; }

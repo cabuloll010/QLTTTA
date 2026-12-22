@@ -47,8 +47,8 @@ async function paymentScope(ctx: AuthContext, invoiceId: string) {
   });
   if (!row) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy hóa đơn');
   if (isChainWide(ctx)) return row;
-  if (canManagePayment(ctx) || ctx.permissions.has('finance.invoice_manage')) branchScope(ctx, row.branchId);
-  else if (ctx.id !== row.enrollment.student.userId) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền thanh toán hóa đơn này');
+  if (canManagePayment(ctx) || ctx.permissions.has('finance.invoice_manage') || ctx.permissions.has('finance.refund_approve')) branchScope(ctx, row.branchId);
+  else if (ctx.id !== row.enrollment.student.userId) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền truy cập hóa đơn này');
   return row;
 }
 
@@ -94,16 +94,24 @@ async function settlePayment(input: WebhookInput, req: Request, actorId: string 
       if (latest.status === 'PAID') return { paymentId: payment.id, invoiceId: payment.invoiceId, refCode: input.refCode, status: 'PAID', duplicate: true, invoiceStatus: payment.invoice.status, paidAmount: payment.invoice.paidAmount.toString(), installmentStatus: null, studentUserId: null };
       throw new AppError(409, 'PAYMENT_NOT_PENDING', 'Giao dịch không còn ở trạng thái chờ đối soát');
     }
-    const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: payment.invoiceId }, select: { id: true, totalAmount: true, paidAmount: true, installments: { select: { id: true, paidAmount: true } } } });
-    const newPaid = invoice.paidAmount.plus(payment.amount);
-    if (newPaid.gt(invoice.totalAmount)) throw new AppError(409, 'PAYMENT_OVERPAYMENT', 'Giao dịch sẽ làm vượt tổng hóa đơn');
+    // Khóa hóa đơn và đợt học phí hiện tại để hai giao dịch chờ đối soát đồng thời không ghi đè số dư.
+    await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${payment.invoiceId}::uuid FOR UPDATE`;
+    const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: payment.invoiceId }, select: { id: true, totalAmount: true, paidAmount: true } });
     let updatedInstallment = null;
-    if (payment.installmentId && payment.installment) {
-      const newInstPaid = payment.installment.paidAmount.plus(payment.amount);
-      if (newInstPaid.gt(payment.installment.amount)) throw new AppError(409, 'PAYMENT_OVERPAYMENT', 'Giao dịch sẽ làm vượt số tiền đợt học phí');
-      const instStatus = newInstPaid.gte(payment.installment.amount) ? 'PAID' : newInstPaid.gt(0) ? 'PARTIAL' : 'UNPAID';
+    if (payment.installmentId) {
+      await tx.$queryRaw`SELECT id FROM "InvoiceInstallment" WHERE id = ${payment.installmentId}::uuid FOR UPDATE`;
+      const installment = await tx.invoiceInstallment.findUnique({ where: { id: payment.installmentId }, select: { id: true, amount: true, paidAmount: true, status: true } });
+      if (!installment) throw new AppError(404, 'INSTALLMENT_NOT_FOUND', 'Không tìm thấy đợt học phí của giao dịch');
+      if (installment.status === 'PAID' || installment.status === 'CANCELLED' || installment.status === 'REFUNDED') {
+        throw new AppError(409, 'INSTALLMENT_NOT_PAYABLE', 'Đợt học phí đã được thanh toán hoặc không còn hiệu lực');
+      }
+      const newInstPaid = installment.paidAmount.plus(payment.amount);
+      if (newInstPaid.gt(installment.amount)) throw new AppError(409, 'PAYMENT_OVERPAYMENT', 'Giao dịch sẽ làm vượt số tiền đợt học phí');
+      const instStatus = newInstPaid.gte(installment.amount) ? 'PAID' : newInstPaid.gt(0) ? 'PARTIAL' : 'UNPAID';
       updatedInstallment = await tx.invoiceInstallment.update({ where: { id: payment.installmentId }, data: { paidAmount: newInstPaid, status: instStatus } });
     }
+    const newPaid = invoice.paidAmount.plus(payment.amount);
+    if (newPaid.gt(invoice.totalAmount)) throw new AppError(409, 'PAYMENT_OVERPAYMENT', 'Giao dịch sẽ làm vượt tổng hóa đơn');
     const status = invoiceStatus(newPaid, invoice.totalAmount);
     await tx.invoice.update({ where: { id: invoice.id }, data: { paidAmount: newPaid, status } });
     if (actorId) await auditInTx(tx, actorId, 'VIETQR_PAYMENT_SETTLED', 'Payment', payment.id, { status: payment.status }, { status: 'PAID', refCode: input.refCode, amount: payment.amount.toString(), invoiceId: payment.invoiceId, invoiceStatus: status }, metaFromRequest(req));
@@ -159,11 +167,21 @@ export async function listRefundRequests(ctx: AuthContext) {
   return rows.map((row) => ({ ...row, amount: row.amount.toString(), reviewedAt: row.reviewedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString() }));
 }
 export async function requestRefund(ctx: AuthContext, invoiceId: string, input: RefundInput, req: Request) {
-  const invoice = await paymentScope(ctx, invoiceId);
-  const lastPayment = await prisma.payment.findFirst({ where: { invoiceId, status: 'PAID' }, orderBy: { paidAt: 'desc' }, select: { id: true, amount: true } });
-  if (!lastPayment) throw new AppError(409, 'NO_PAID_PAYMENT', 'Hóa đơn chưa có giao dịch đã thanh toán để yêu cầu hoàn tiền');
+  if (!ctx.permissions.has('finance.refund_approve') && !canManagePayment(ctx) && !ctx.permissions.has('finance.invoice_manage')) {
+    const ownerInvoice = await paymentScope(ctx, invoiceId);
+    if (ownerInvoice.enrollment.student.userId !== ctx.id) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền yêu cầu hoàn tiền cho hóa đơn này');
+  } else {
+    await paymentScope(ctx, invoiceId);
+  }
   const request = await prisma.$transaction(async (tx) => {
-    const row = await tx.refundRequest.create({ data: { invoiceId, paymentId: lastPayment.id, amount: lastPayment.amount, reason: input.reason, requestedById: ctx.id }, select: { id: true, invoiceId: true, paymentId: true, amount: true, reason: true, status: true, createdAt: true } });
+    await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${invoiceId}::uuid FOR UPDATE`;
+    const lastPayment = await tx.payment.findFirst({ where: { invoiceId, status: 'PAID' }, orderBy: { paidAt: 'desc' }, select: { id: true, amount: true } });
+    if (!lastPayment) throw new AppError(409, 'NO_PAID_PAYMENT', 'Hóa đơn chưa có giao dịch đã thanh toán để yêu cầu hoàn tiền');
+    const existing = await tx.refundRequest.findMany({ where: { paymentId: lastPayment.id, status: { in: ['PENDING', 'APPROVED'] } }, select: { amount: true } });
+    const reserved = existing.reduce((sum, row) => sum.plus(row.amount), new Prisma.Decimal(0));
+    const refundable = lastPayment.amount.minus(reserved);
+    if (refundable.lte(0)) throw new AppError(409, 'REFUND_ALREADY_REQUESTED', 'Giao dịch này đã có yêu cầu hoàn tiền đang chờ hoặc đã được duyệt');
+    const row = await tx.refundRequest.create({ data: { invoiceId, paymentId: lastPayment.id, amount: refundable, reason: input.reason, requestedById: ctx.id }, select: { id: true, invoiceId: true, paymentId: true, amount: true, reason: true, status: true, createdAt: true } });
     await auditInTx(tx, ctx.id, 'REFUND_REQUESTED', 'RefundRequest', row.id, undefined, { invoiceId, paymentId: lastPayment.id, amount: row.amount.toString(), reason: input.reason }, metaFromRequest(req));
     return row;
   });

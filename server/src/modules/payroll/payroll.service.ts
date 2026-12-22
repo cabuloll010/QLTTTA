@@ -78,7 +78,6 @@ export async function generateTeachingLogs(ctx: AuthContext, input: TeachingLogG
   });
   if (!isChainWide(ctx) && !ctx.branchId) throw new AppError(403, 'FORBIDDEN', 'Tài khoản chưa được gán chi nhánh');
   for (const session of sessions) assertBranch(ctx, session.class.branchId, 'chấm công cho');
-  const hours = new Prisma.Decimal(1.5);
   const created: Array<{ id: string; teacherId: string; sessionId: string; role: 'MAIN' | 'SUBSTITUTE' | 'ASSISTANT' }> = [];
   await prisma.$transaction(async (tx) => {
     for (const session of sessions) {
@@ -88,6 +87,7 @@ export async function generateTeachingLogs(ctx: AuthContext, input: TeachingLogG
         const assistant = await tx.teacherProfile.findUnique({ where: { id: session.class.assistantTeacherId }, select: { hourlyRate: true } });
         if (assistant) roles.push({ teacherId: session.class.assistantTeacherId, role: 'ASSISTANT', rate: assistant.hourlyRate });
       }
+      const hours = hoursBetween(session.startTime, session.endTime);
       for (const item of roles) {
         const existing = await tx.teachingLog.findUnique({ where: { teacherId_sessionId_role: { teacherId: item.teacherId, sessionId: session.id, role: item.role } }, select: { id: true, approved: true } });
         if (existing?.approved) continue;
@@ -149,10 +149,12 @@ export async function finalizePayrolls(ctx: AuthContext, input: { monthKey: stri
   if (!isChainWide(ctx) && !branchId) throw new AppError(403, 'FORBIDDEN', 'Tài khoản chưa được gán chi nhánh');
   const meta = metaFromRequest(req);
   return prisma.$transaction(async (tx) => {
-    const logs = await tx.teachingLog.findMany({ where: { monthKey: input.monthKey, ...(branchId ? { session: { class: { branchId } } } : {}) }, select: { teacherId: true, hours: true, amount: true, role: true, session: { select: { class: { select: { branchId: true } } } } } });
+    const logs = await tx.teachingLog.findMany({ where: { monthKey: input.monthKey, ...(branchId ? { session: { class: { branchId } } } : {}) }, select: { id: true, teacherId: true, hours: true, amount: true, role: true, session: { select: { class: { select: { branchId: true } } } } } });
     if (logs.length === 0) throw new AppError(409, 'NO_TEACHING_LOGS', 'Chưa có công giờ dạy trong tháng để chốt bảng lương');
     const grouped = new Map<string, { branchId: string; hours: Prisma.Decimal; base: Prisma.Decimal }>();
+    const logIds: string[] = [];
     for (const log of logs) {
+      logIds.push(log.id);
       const key = `${log.teacherId}:${log.session.class.branchId}`;
       const old = grouped.get(key) ?? { branchId: log.session.class.branchId, hours: new Prisma.Decimal(0), base: new Prisma.Decimal(0) };
       old.hours = old.hours.plus(log.hours); old.base = old.base.plus(log.amount); grouped.set(key, old);
@@ -174,7 +176,7 @@ export async function finalizePayrolls(ctx: AuthContext, input: { monthKey: stri
         await auditInTx(tx, ctx.id, 'PAYROLL_FINALIZED', 'Payroll', row.id, undefined, { monthKey: input.monthKey, teacherId, branchId: item.branchId, totalHours: item.hours.toString(), baseSalary: item.base.toString(), netPay: net.toString() }, meta);
       }
     }
-    await tx.teachingLog.updateMany({ where: { monthKey: input.monthKey, ...(branchId ? { session: { class: { branchId } } } : {}) }, data: { approved: true } });
+    await tx.teachingLog.updateMany({ where: { id: { in: logIds } }, data: { approved: true } });
     const rows = await tx.payroll.findMany({ where: { monthKey: input.monthKey, ...(branchId ? { branchId } : {}) }, orderBy: [{ teacher: { user: { fullName: 'asc' } } }], select: payrollSelect });
     saved.push(...rows);
     return { monthKey: input.monthKey, rows: saved.map(payrollView) };

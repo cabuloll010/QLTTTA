@@ -7,6 +7,7 @@ import { createApp } from '../src/app';
 import { prisma } from '../src/config/prisma';
 import { closeSocket, initializeSocket } from '../src/config/socket';
 import { runAlertSweep } from '../src/jobs/alerts.job';
+import { emitNotifications, notifyUsersInTx } from '../src/modules/support/support.service';
 
 const api = createApp(); const key = randomUUID().slice(0, 8).toUpperCase(); const password = 'SupportTest!2026';
 const roleIds: string[] = []; const userIds: string[] = []; const branchIds: string[] = []; const ticketIds: string[] = []; const courseIds: string[] = []; const classIds: string[] = []; const studentIds: string[] = []; const enrollmentIds: string[] = []; const invoiceIds: string[] = [];
@@ -62,6 +63,32 @@ describe('Lát 5.5 — thông báo realtime, ticket hỗ trợ và job cảnh b�
     const list = await request(api).get('/api/notifications').set(auth(studentToken)); expect(list.body.data.unreadCount).toBeGreaterThanOrEqual(1);
     const read = await request(api).put('/api/notifications/read').set(auth(studentToken)).send({ all: true }); expect(read.status).toBe(200);
     socket.close();
+  });
+
+  it('chỉ nhân sự được phép của chi nhánh nhận ticket:new và không phát thông báo khi transaction rollback', async () => {
+    const address = server.address(); const port = typeof address === 'object' && address ? address.port : 0;
+    const { io } = await import('../../client/node_modules/socket.io-client/build/cjs/index.js');
+    const supportSocket = io(`http://127.0.0.1:${port}`, { auth: { token: supportToken }, transports: ['websocket'], reconnection: false });
+    const studentSocket = io(`http://127.0.0.1:${port}`, { auth: { token: studentToken }, transports: ['websocket'], reconnection: false });
+    const supportTicketEvents: unknown[] = []; const studentTicketEvents: unknown[] = []; const rollbackEvents: unknown[] = []; const reviewEvents: unknown[] = [];
+    supportSocket.on('ticket:new', (payload: unknown) => supportTicketEvents.push(payload));
+    supportSocket.on('notification:new', (payload: unknown) => rollbackEvents.push(payload));
+    studentSocket.on('ticket:new', (payload: unknown) => studentTicketEvents.push(payload));
+    supportSocket.on('notification:new', (payload: unknown) => reviewEvents.push(payload));
+    await Promise.all([supportSocket, studentSocket].map((socket) => new Promise<void>((resolve, reject) => { socket.on('connect', () => resolve()); socket.on('connect_error', reject); })));
+    const created = await request(api).post('/api/tickets').set(auth(studentToken)).send({ category: 'OTHER', subject: 'Cần hỗ trợ phòng học chi nhánh', content: 'Máy chiếu trong phòng học bị lỗi cần kiểm tra.', priority: 'NORMAL' });
+    expect(created.status, JSON.stringify(created.body)).toBe(201); ticketIds.push(created.body.data.ticket.id);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(supportTicketEvents).toHaveLength(1); expect(studentTicketEvents).toHaveLength(0); expect(reviewEvents).toHaveLength(1);
+    reviewEvents.length = 0;
+    await expect(prisma.$transaction(async (tx) => { await notifyUsersInTx(tx, [supportUserId], { type: 'ROLLBACK_TEST', title: 'Thông báo sẽ rollback', body: 'Không được phát ra client.' }); throw new Error('FORCE_ROLLBACK'); })).rejects.toThrow('FORCE_ROLLBACK');
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(reviewEvents).toHaveLength(0);
+    const committed = await prisma.$transaction(async (tx) => notifyUsersInTx(tx, [supportUserId], { type: 'COMMIT_TEST', title: 'Thông báo sau commit', body: 'Chỉ phát sau khi transaction thành công.' }));
+    emitNotifications(committed);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(reviewEvents).toHaveLength(1);
+    supportSocket.close(); studentSocket.close();
   });
 
   it('job cảnh báo quét nhiều điều kiện và idempotent trong ngày', async () => {
