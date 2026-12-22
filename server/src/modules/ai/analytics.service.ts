@@ -46,7 +46,7 @@ export async function makePlacementRoadmap(ctx: AuthContext, placementAttemptId:
   if (attempt.lead?.branchId) assertBranch(ctx, attempt.lead.branchId);
   const level = attempt.recommendedLevel ?? 'A1';
   const courses = await prisma.course.findMany({ where: { isActive: true }, select: { id: true, code: true, name: true, track: true, levelFrom: true, levelTo: true, tuitionFee: true, totalSessions: true }, take: 200 });
-  const ranked = courses.map((course) => ({ course, levelDistance: courseLevelScore(level, course.levelFrom, course.levelTo) })).sort((a, b) => a.levelDistance - b.levelDistance).slice(0, 8);
+  const ranked = courses.map((course) => ({ course, levelDistance: courseLevelScore(level, course.levelFrom, course.levelTo) })).sort((a, b) => a.levelDistance - b.levelDistance || a.course.id.localeCompare(b.course.id)).slice(0, 8);
   if (ranked.length === 0) throw new AppError(404, 'NO_COURSES', 'Chưa có khóa học hoạt động phù hợp với trình độ đầu vào');
   const recommendations = ranked.slice(0, 3).map(({ course }, index) => ({ courseId: course.id, reason: `Khóa ${course.name} (${course.levelFrom}–${course.levelTo}) phù hợp để bắt đầu từ trình độ ${level}.`, priority: index + 1 }));
   const fallback = { summary: `Kết quả xếp lớp của ${attempt.candidateName} là ${level}. Các khóa gợi ý được lấy từ danh mục khóa học đang hoạt động.`, recommendations, nextSteps: ['Tư vấn viên xác nhận mục tiêu học tập và thời gian phù hợp.', 'Kiểm tra lịch lớp đang mở trước khi ghi danh.'] };

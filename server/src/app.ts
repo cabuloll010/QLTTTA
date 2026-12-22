@@ -4,6 +4,7 @@ import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env';
 import { swaggerSpec } from './config/swagger';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
+import { securityHeaders } from './middlewares/securityHeaders';
 import { authRouter } from './modules/auth/auth.routes';
 import { auditRouter } from './modules/audit/audit.routes';
 import { healthRouter } from './modules/health/health.routes';
@@ -35,6 +36,7 @@ export function createApp(): express.Express {
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use(securityHeaders);
 
   app.use(
     cors({

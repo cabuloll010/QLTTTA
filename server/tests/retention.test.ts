@@ -32,7 +32,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma.auditLog.deleteMany({ where: { OR: enrollments.map(id => ({ entity: 'Enrollment', entityId: id })) } });
+  // AuditLog là INSERT-only (trigger chặn DELETE) nên không xóa bản ghi kiểm toán trong cleanup.
   await prisma.leadActivity.deleteMany({ where: { leadId: { in: leads } } }); await prisma.enrollment.deleteMany({ where: { id: { in: enrollments } } }); await prisma.studentProfile.deleteMany({ where: { id: { in: profiles } } }); await prisma.lead.deleteMany({ where: { id: { in: leads } } }); await prisma.class.deleteMany({ where: { id: { in: classes } } }); await prisma.course.deleteMany({ where: { id: { in: courses } } }); await prisma.userRole.deleteMany({ where: { userId: { in: users } } }); await prisma.user.updateMany({ where: { id: { in: users } }, data: { status: 'INACTIVE' } }); await prisma.branch.deleteMany({ where: { id: { in: branches } } }); await prisma.role.deleteMany({ where: { id: { in: roles } } });
 });
 
