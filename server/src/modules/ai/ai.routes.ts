@@ -12,8 +12,9 @@ import {
   knowledgeUpdateController,
   textToSqlController,
   textToSqlSamplesController,
+  writingDraftController,
 } from './ai.controller';
-import { chatSchema, knowledgeCreateSchema, knowledgeListSchema, knowledgeUpdateSchema, textToSqlSchema } from './ai.schema';
+import { chatSchema, knowledgeCreateSchema, knowledgeListSchema, knowledgeUpdateSchema, textToSqlSchema, writingDraftSchema } from './ai.schema';
 
 export const aiRouter = Router();
 aiRouter.use(authenticate);
@@ -134,3 +135,27 @@ aiRouter.get('/text-to-sql/samples', requireAnyPermission(['ai.text_to_sql', 'sy
  *       403: { description: FORBIDDEN }
  */
 aiRouter.post('/text-to-sql', requireAnyPermission(['ai.text_to_sql', 'system.manage']), validateBody(textToSqlSchema), asyncHandler(textToSqlController));
+
+/**
+ * @openapi
+ * /api/ai/writing-draft:
+ *   post:
+ *     summary: AI chấm nháp bài Writing theo rubric 4 tiêu chí, lưu aiDraftFeedback chờ giảng viên duyệt
+ *     tags: [AI]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [submissionId]
+ *             properties:
+ *               submissionId: { type: string, format: uuid }
+ *     responses:
+ *       200: { description: Bản nháp AI gồm điểm gợi ý, nhận xét từng tiêu chí và gạch lỗi }
+ *       400: { description: VALIDATION_ERROR hoặc bài quá ngắn/không phải Writing }
+ *       403: { description: FORBIDDEN hoặc ngoài lớp phụ trách }
+ *       404: { description: NOT_FOUND }
+ */
+aiRouter.post('/writing-draft', requireAnyPermission(['ai.writing_assist', 'lms.grade', 'system.manage']), validateBody(writingDraftSchema), asyncHandler(writingDraftController));

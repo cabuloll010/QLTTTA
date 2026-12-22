@@ -419,6 +419,7 @@ export async function listAssignments(ctx: AuthContext, search?: string) {
           textAnswer: true,
           gradedById: true,
           gradedAt: true,
+          aiDraftFeedback: true,
           enrollment: { select: { student: { select: { studentCode: true, user: { select: { fullName: true } } } } } },
         },
         orderBy: { submittedAt: 'desc' },
@@ -432,7 +433,7 @@ export async function listAssignments(ctx: AuthContext, search?: string) {
   })).map((row) => row.id) : [];
   const submissions = enrollmentIds.length ? await prisma.submission.findMany({
     where: { assignmentId: { in: rows.map((row) => row.id) }, enrollmentId: { in: enrollmentIds } },
-    select: { id: true, assignmentId: true, enrollmentId: true, submittedAt: true, isLate: true, score: true, teacherFeedback: true, gradedAt: true, fileName: true, textAnswer: true },
+    select: { id: true, assignmentId: true, enrollmentId: true, submittedAt: true, isLate: true, score: true, teacherFeedback: true, gradedAt: true, fileName: true, textAnswer: true, aiDraftFeedback: true },
   }) : [];
   const byAssignment = new Map(submissions.map((row) => [row.assignmentId, row]));
   return rows.map((row) => ({ ...row, submissions: byAssignment.has(row.id) ? [byAssignment.get(row.id)!] : [] }));

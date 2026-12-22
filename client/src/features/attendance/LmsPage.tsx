@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, BookOpen, Download, FileText, LoaderCircle, RefreshCw, Trash2, UploadCloud } from 'lucide-react';
+import { AlertTriangle, BookOpen, Download, FileText, LoaderCircle, RefreshCw, Trash2, UploadCloud, Sparkles } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../app/AuthProvider';
 import { ApiError, apiFetch, getAccessToken } from '../../lib/api';
 
 type Session = { id: string; sessionNumber: number; sessionDate: string; topic: string | null; class: { id: string; code: string; name: string }; _count: { materials: number } };
 type Material = { id: string; sessionId: string; title: string; fileName: string; mimeType: string; sizeBytes: number; createdAt: string };
-type Submission = { id: string; enrollmentId: string; submittedAt: string; isLate: boolean; score: string | null; teacherFeedback: string | null; fileName: string | null; textAnswer: string | null; gradedById: string | null; gradedAt: string | null; enrollment: { student: { studentCode: string; user: { fullName: string } } } };
+type WritingRubric = { taskResponse: { score: number; feedback: string }; coherence: { score: number; feedback: string }; vocabulary: { score: number; feedback: string }; grammar: { score: number; feedback: string }; corrections: Array<{ original: string; suggested: string; reason: string }>; overallFeedback: string };
+type WritingDraft = { status: 'DRAFT'; modelGenerated: boolean; generatedAt: string; rubric: WritingRubric; suggestedOverallScore: number; note: string };
+type Submission = { id: string; enrollmentId: string; submittedAt: string; isLate: boolean; score: string | null; teacherFeedback: string | null; fileName: string | null; textAnswer: string | null; gradedById: string | null; gradedAt: string | null; aiDraftFeedback: WritingDraft | null; enrollment: { student: { studentCode: string; user: { fullName: string } } } };
 type Assignment = { id: string; classId: string; title: string; skill: string; description: string; attachment: string | null; dueAt: string; maxScore: string; class: { id: string; code: string; name: string }; submissions: Submission[] };
 type SessionsResponse = { sessions: Session[] };
 type MaterialsResponse = { materials: Material[] };
@@ -141,6 +143,11 @@ function AssignmentPanel({ assignments, classOptions, isLoading, isError, retry,
     mutationFn: ({ submissionId, score, feedback }: { submissionId: string; score: string; feedback: string }) => apiFetch(`/api/lms/submissions/${submissionId}/grade`, { method: 'PATCH', body: { score: Number(score), teacherFeedback: feedback.trim() || null } }),
     onSuccess: () => { setErrorText(''); void qc.invalidateQueries({ queryKey: ['lms-assignments'] }); },
   });
+  const aiDraft = useMutation({
+    mutationFn: (submissionId: string) => apiFetch<{ submission: { id: string; aiDraftFeedback: WritingDraft; score: string | null; teacherFeedback: string | null } }>('/api/ai/writing-draft', { method: 'POST', body: { submissionId } }),
+    onSuccess: () => { setErrorText(''); void qc.invalidateQueries({ queryKey: ['lms-assignments'] }); },
+    onError: (error) => setErrorText(error instanceof Error ? error.message : 'Không thể tạo bản nháp AI.'),
+  });
   const rows = assignments;
   const availableClasses = classOptions;
   return <section className="space-y-4">
@@ -173,6 +180,19 @@ function AssignmentPanel({ assignments, classOptions, isLoading, isError, retry,
           const current = grade[submission.id] ?? { score: submission.score ?? '', feedback: submission.teacherFeedback ?? '' };
           return <section key={submission.id} className="rounded-md border border-line bg-slate-50 p-3"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-medium">{submission.enrollment.student.user.fullName}</p><p className="text-xs text-muted">{submission.enrollment.student.studentCode} · {dateTime(submission.submittedAt)}{submission.isLate ? ' · Nộp trễ' : ''}</p></div>{submission.fileName && <button onClick={() => void downloadProtected(`/api/lms/submissions/${submission.id}/download`, submission.fileName!).catch(() => setErrorText('Không thể tải bài nộp.'))} className="inline-flex items-center gap-1.5 text-xs font-medium text-brand"><Download size={14} /> {submission.fileName}</button>}</div>
             {submission.textAnswer && <p className="my-2 whitespace-pre-wrap border-l-2 border-brand pl-3 text-sm leading-6">{submission.textAnswer}</p>}
+            {assignment.skill === 'WRITING' && submission.textAnswer && <div className="my-2">
+              <button type="button" disabled={aiDraft.isPending} onClick={() => { setErrorText(''); aiDraft.mutate(submission.id); }} className="inline-flex h-9 items-center gap-2 rounded-md border border-brand/30 bg-white px-3 text-xs font-medium text-brand hover:bg-slate-50 disabled:opacity-50"><Sparkles size={14} strokeWidth={1.75} /> {aiDraft.isPending ? 'Đang chấm nháp…' : submission.aiDraftFeedback ? 'Tạo lại bản nháp AI' : 'AI chấm nháp Writing'}</button>
+              {aiDraft.isError && <p role="alert" className="mt-1 text-xs text-danger">{aiDraft.error.message}</p>}
+              {submission.aiDraftFeedback && <div className="mt-2 rounded-md border border-warning/30 bg-warning-soft/40 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-warning">BẢN NHÁP AI · CHƯA DUYỆT</p><span className="text-xs tabular-nums text-muted">Điểm gợi ý {submission.aiDraftFeedback.suggestedOverallScore.toFixed(2)} / 9</span></div>
+                <p className="mt-1 text-xs leading-5 text-muted">{submission.aiDraftFeedback.note}</p>
+                <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {([['taskResponse', 'Task Response'], ['coherence', 'Coherence'], ['vocabulary', 'Vocabulary'], ['grammar', 'Grammar']] as const).map(([key, label]) => <div key={key} className="rounded-md border border-line bg-white p-2.5"><dt className="text-xs font-semibold text-ink">{label} · {submission.aiDraftFeedback?.rubric[key].score}/9</dt><dd className="mt-1 text-xs leading-5 text-muted">{submission.aiDraftFeedback?.rubric[key].feedback}</dd></div>)}
+                </dl>
+                {submission.aiDraftFeedback.rubric.corrections.length > 0 && <div className="mt-3"><p className="text-xs font-semibold text-ink">Gợi ý sửa lỗi cụ thể</p><ul className="mt-1.5 space-y-2">{submission.aiDraftFeedback.rubric.corrections.map((item, index) => <li key={`${index}-${item.original}`} className="rounded-md border border-line bg-white p-2.5 text-xs"><p><span className="font-medium text-danger">Gốc:</span> {item.original}</p><p className="mt-0.5"><span className="font-medium text-success">Gợi ý:</span> {item.suggested}</p><p className="mt-0.5 text-muted">{item.reason}</p></li>)}</ul></div>}
+                <p className="mt-3 border-t border-line pt-2 text-xs leading-5 text-ink">{submission.aiDraftFeedback.rubric.overallFeedback}</p>
+              </div>}
+            </div>}
             <div className="grid gap-2 sm:grid-cols-[110px_1fr_auto]"><label className="text-xs font-medium text-muted">Điểm<input type="number" min="0" max={assignment.maxScore} step="0.01" value={current.score} onChange={(event) => setGrade((state) => ({ ...state, [submission.id]: { ...current, score: event.target.value } }))} className="mt-1.5 h-9 w-full rounded-md border border-line bg-white px-2 text-sm text-ink" /></label><label className="text-xs font-medium text-muted">Nhận xét inline<input value={current.feedback} onChange={(event) => setGrade((state) => ({ ...state, [submission.id]: { ...current, feedback: event.target.value } }))} maxLength={10000} placeholder="Nhận xét theo đoạn trả lời…" className="mt-1.5 h-9 w-full rounded-md border border-line bg-white px-3 text-sm text-ink" /></label><button disabled={gradeMutation.isPending || current.score === ''} onClick={() => gradeMutation.mutate({ submissionId: submission.id, score: current.score, feedback: current.feedback })} className="mt-auto h-9 rounded-md bg-brand px-3 text-xs font-medium text-white disabled:opacity-50">{submission.gradedAt ? 'Cập nhật điểm' : 'Lưu điểm & nhận xét'}</button></div>
           </section>;
         })}</div>}
