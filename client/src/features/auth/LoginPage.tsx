@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, GraduationCap, KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, GraduationCap, KeyRound, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react';
 import { ApiError } from '../../lib/api';
 import { defaultLandingPath, useAuth } from '../../app/AuthProvider';
 
@@ -16,6 +16,16 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const demoEnabled = import.meta.env.VITE_ENABLE_DEMO_LOGIN !== 'false';
+  const demoPassword = import.meta.env.VITE_DEMO_PASSWORD || 'ChangeMe@2026';
+  const demoAccounts = [
+    ['Quản trị', 'admin@meridian.edu.vn'],
+    ['Quản lý', 'quanly.thuduc@meridian.edu.vn'],
+    ['Tư vấn', 'tuvan.binhthanh@meridian.edu.vn'],
+    ['Kế toán', 'ketoan@meridian.edu.vn'],
+    ['Giảng viên', 'gv.minhthu@meridian.edu.vn'],
+    ['Học viên', 'hv.minhanh@meridian.edu.vn'],
+  ] as const;
 
   if (status === 'authenticated' && user) {
     return <Navigate to={requestedPath ?? defaultLandingPath(user)} replace />;
@@ -56,25 +66,29 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen bg-canvas text-ink">
-      <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-4 py-8 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
-        <section className="hidden lg:block">
-          <Link to="/" className="inline-flex items-center gap-2 text-base font-semibold tracking-tight text-brand">
-            <GraduationCap size={23} strokeWidth={1.75} /> Meridian English
-          </Link>
-          <p className="mt-12 text-xs font-semibold uppercase tracking-[0.1em] text-accent">Quản trị trung tâm Anh ngữ</p>
-          <h1 className="mt-3 max-w-xl text-[34px] font-semibold leading-tight tracking-[-0.03em]">
-            Mọi hoạt động đào tạo, tuyển sinh và vận hành trong một nơi.
-          </h1>
-          <p className="mt-4 max-w-lg text-sm leading-6 text-muted">
-            Đăng nhập để tiếp tục công việc theo quyền truy cập được trung tâm cấp cho tài khoản của bạn.
-          </p>
-          <div className="mt-8 flex items-center gap-3 border-t border-line pt-5 text-xs text-muted">
-            <ShieldCheck size={17} strokeWidth={1.75} className="text-accent" />
-            Phiên đăng nhập được bảo vệ bằng token HttpOnly và phân quyền động.
+      <div className="mx-auto grid min-h-screen max-w-7xl items-center gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10 lg:px-10">
+        <section className="relative hidden min-h-[620px] overflow-hidden rounded-[28px] bg-brand px-10 py-10 text-white shadow-[var(--shadow-float)] lg:flex lg:flex-col lg:justify-between">
+          <div aria-hidden="true" className="absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10" />
+          <div aria-hidden="true" className="absolute -right-8 -top-8 h-48 w-48 rounded-full border border-white/10" />
+          <div className="relative">
+            <Link to="/" className="inline-flex items-center gap-3 font-display text-base font-bold tracking-tight">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10"><GraduationCap size={22} strokeWidth={1.8} /></span> Meridian English
+            </Link>
+            <p className="mt-16 text-xs font-bold uppercase tracking-[0.18em] text-emerald-200">Quản trị trung tâm Anh ngữ</p>
+            <h1 className="mt-4 max-w-xl font-display text-4xl font-bold leading-tight tracking-tight">
+              Mọi hoạt động đào tạo, tuyển sinh và vận hành trong một nơi.
+            </h1>
+            <p className="mt-5 max-w-lg text-sm leading-7 text-blue-100">
+              Một không gian làm việc thống nhất cho đội ngũ tuyển sinh, học vụ và tài chính.
+            </p>
+          </div>
+          <div className="relative grid grid-cols-3 gap-3">
+            {[['22', 'phân hệ'], ['6', 'vai trò'], ['3', 'cơ sở']].map(([value, label]) => <div key={label} className="rounded-2xl border border-white/10 bg-white/5 p-4"><p className="font-display text-2xl font-bold">{value}</p><p className="mt-1 text-xs text-blue-100">{label}</p></div>)}
+            <div className="col-span-3 mt-2 flex items-center gap-2 text-xs text-blue-100"><ShieldCheck size={15} className="text-emerald-200" /> Phiên đăng nhập bảo vệ bằng token HttpOnly và phân quyền động.</div>
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-[440px] rounded-lg border border-line bg-white p-5 sm:p-7">
+        <section className="mx-auto w-full max-w-[480px] rounded-[24px] border border-line bg-white p-5 shadow-[var(--shadow-panel)] sm:p-8">
           <Link to="/" className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-brand lg:hidden">
             <GraduationCap size={20} strokeWidth={1.75} /> Meridian English
           </Link>
@@ -123,6 +137,7 @@ export default function LoginPage() {
                   {!submitting && <ArrowRight size={16} strokeWidth={1.75} />}
                 </button>
               </form>
+              {demoEnabled && <section className="mt-5 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5" aria-label="Tài khoản demo"><div className="flex items-center gap-2 text-[11px] font-bold text-amber-800"><Sparkles size={14} /> Môi trường trình diễn · điền nhanh tài khoản</div><div className="mt-3 flex flex-wrap gap-2">{demoAccounts.map(([label, account]) => <button key={account} type="button" onClick={() => { setEmail(account); setPassword(demoPassword); setError(''); }} className="rounded-full border border-amber-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-900 transition hover:border-amber-400 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40">{label}</button>)}</div><p className="mt-2 text-[10px] leading-4 text-amber-800/80">Chọn tài khoản chỉ điền biểu mẫu, bạn vẫn cần bấm Đăng nhập.</p></section>}
             </>
           ) : (
             <>

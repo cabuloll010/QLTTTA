@@ -487,10 +487,10 @@ export default function PlacementTestPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:py-12">
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
       <div className="max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-wide text-accent">Tuyển sinh công khai</p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">Bài kiểm tra xếp lớp đầu vào</h1>
+        <p className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700">Tuyển sinh công khai · Miễn phí</p>
+        <h1 className="mt-4 font-display text-3xl font-extrabold tracking-[-0.03em] text-ink sm:text-4xl">Bài kiểm tra xếp lớp đầu vào</h1>
         <p className="mt-3 text-sm leading-6 text-muted">
           Làm bài trắc nghiệm ngắn có phần nghe để biết trình độ hiện tại. Kết quả được chấm tự động ngay sau khi nộp
           và chuyển tới tư vấn viên để gợi ý lộ trình phù hợp.
@@ -526,7 +526,7 @@ export default function PlacementTestPage() {
 
       {exam && (
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.05fr]">
-          <section className="rounded-lg border border-line bg-white p-5 sm:p-6">
+          <section className="rounded-[20px] border border-line bg-white p-5 shadow-[var(--shadow-panel)] sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-wide text-accent">Thông tin bài thi</p>
             <h2 className="mt-2 text-lg font-semibold tracking-tight">{exam.title}</h2>
 
@@ -574,8 +574,8 @@ export default function PlacementTestPage() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-line bg-white p-5 sm:p-6">
-            <p className="text-xs font-semibold uppercase tracking-wide text-accent">Bắt đầu</p>
+          <section className="rounded-[20px] border border-line bg-white p-5 shadow-[var(--shadow-panel)] sm:p-6">
+            <p className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-brand">Bắt đầu</p>
             <h2 className="mt-2 text-lg font-semibold tracking-tight">Thông tin người làm bài</h2>
             <p className="mt-1 text-sm text-muted">
               Chỉ cần họ tên và số điện thoại để lưu kết quả và để tư vấn viên liên hệ.
@@ -595,7 +595,7 @@ export default function PlacementTestPage() {
                   }}
                   aria-invalid={Boolean(fieldErrors.fullName)}
                   aria-describedby={fieldErrors.fullName ? 'placement-fullname-error' : undefined}
-                  className="min-h-11 rounded-md border border-line bg-white px-3 py-2.5 font-normal outline-none focus:border-brand"
+                  className="ui-control min-h-11 px-3 py-2.5 font-normal outline-none"
                   autoComplete="name"
                   placeholder="Nguyễn Minh Anh"
                 />
@@ -620,7 +620,7 @@ export default function PlacementTestPage() {
                   }}
                   aria-invalid={Boolean(fieldErrors.phone)}
                   aria-describedby={fieldErrors.phone ? 'placement-phone-error' : undefined}
-                  className="min-h-11 rounded-md border border-line bg-white px-3 py-2.5 font-normal outline-none focus:border-brand"
+                  className="ui-control min-h-11 px-3 py-2.5 font-normal outline-none"
                   autoComplete="tel"
                   placeholder="0901234567"
                 />
@@ -643,7 +643,7 @@ export default function PlacementTestPage() {
                   }}
                   aria-invalid={Boolean(fieldErrors.email)}
                   aria-describedby={fieldErrors.email ? 'placement-email-error' : undefined}
-                  className="min-h-11 rounded-md border border-line bg-white px-3 py-2.5 font-normal outline-none focus:border-brand"
+                  className="ui-control min-h-11 px-3 py-2.5 font-normal outline-none"
                   autoComplete="email"
                   placeholder="ban@example.com"
                 />
@@ -656,7 +656,7 @@ export default function PlacementTestPage() {
 
               <button
                 type="submit"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-900 sm:col-span-2"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-strong sm:col-span-2"
               >
                 Bắt đầu làm bài<ArrowRight size={16} strokeWidth={1.75} />
               </button>

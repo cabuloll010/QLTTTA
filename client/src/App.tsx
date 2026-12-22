@@ -1,4 +1,5 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { ArrowRight, BookOpenCheck, CalendarDays, Check, Clock3, GraduationCap, MapPin, ShieldCheck, UsersRound } from 'lucide-react';
 import { AuthProvider, defaultLandingPath, useAuth } from './app/AuthProvider';
 import { RequireAuth, RequirePermission } from './app/RouteGuards';
 import PublicLayout from './components/layout/PublicLayout';
@@ -34,34 +35,52 @@ import LeadForm from './features/public/LeadForm';
 import PlacementTestPage from './features/public/PlacementTestPage';
 
 import { usePublicRows, CourseCards, BranchCards, State } from './features/public/PublicPages';
-function PublicHomeCourses() { const data = usePublicRows<{ id: string; code: string; name: string; track: string; levelFrom: string; levelTo: string; totalSessions: number; durationMinutes: number; tuitionFee: string; description: string | null }>('/api/public/courses', 'courses'); return <State data={data} noun="khóa học"><CourseCards items={data.rows.slice(0, 6)} /></State>; }
+function PublicHomeCourses() { const data = usePublicRows<{ id: string; code: string; name: string; track: string; levelFrom: string; levelTo: string; totalSessions: number; durationMinutes: number; tuitionFee: string; description: string | null }>('/api/public/courses', 'courses'); const publicRows = data.rows.filter((course) => !/^(EN-C-|TEST-|DEMO-|TMP-)/i.test(course.code)); return <State data={{ ...data, rows: publicRows }} noun="khóa học"><CourseCards items={publicRows.slice(0, 6)} /></State>; }
 function PublicHomeBranches() { const data = usePublicRows<{ id: string; code: string; name: string; address: string; phone: string; email: string | null }>('/api/public/branches', 'branches'); return <State data={data} noun="chi nhánh"><BranchCards items={data.rows} /></State>; }
 function HomePage() {
   return (
     <>
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
-        <div className="max-w-3xl">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">
-            Trung tâm Anh ngữ đa chi nhánh · TP.HCM
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-[40px] sm:leading-tight">
-            Hệ thống quản lý tuyển sinh, vận hành và học vụ Meridian English
-          </h1>
-          <p className="mt-4 max-w-xl text-muted">
-            Cơ sở Thủ Đức, Bình Thạnh và Tân Phú vận hành trên một nền tảng thống
-            nhất: CRM tuyển sinh, xếp lịch chống trùng, học vụ và tài chính.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <a href="#courses" className="rounded-md bg-brand px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-900">
-              Khám phá khóa học
-            </a>
-            <a href="#branches" className="rounded-md border border-line bg-white px-4 py-2.5 text-sm font-medium text-ink hover:bg-slate-50">
-              Xem chi nhánh
-            </a>
-            <a href="#dang-ky" className="rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white">Đăng ký tư vấn</a>
-            <Link to="/placement-test" className="rounded-md border border-line bg-white px-4 py-2.5 text-sm font-medium text-brand hover:bg-slate-50">
-              Thi xếp lớp đầu vào
-            </Link>
+      <section className="relative overflow-hidden">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:py-20 lg:grid-cols-[1.04fr_0.96fr]">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-brand">
+              <MapPin size={13} /> Trung tâm Anh ngữ đa chi nhánh · TP.HCM
+            </p>
+            <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.08] tracking-[-0.035em] text-ink sm:text-[52px]">
+              Tiếng Anh tiến bộ thật, lộ trình rõ ràng từ buổi học đầu tiên.
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-7 text-muted">
+              Meridian English đồng hành cùng học viên ở Thủ Đức, Bình Thạnh và Tân Phú với lộ trình cá nhân hóa, giảng viên tận tâm và tiến độ được theo dõi minh bạch.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link to="/placement-test" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-strong">
+                Thi xếp lớp miễn phí <ArrowRight size={16} />
+              </Link>
+              <a href="#dang-ky" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-line bg-white px-5 text-sm font-semibold text-ink transition hover:border-brand/30 hover:bg-slate-50">
+                Đăng ký tư vấn
+              </a>
+            </div>
+            <div className="mt-9 grid max-w-xl grid-cols-3 gap-3 border-t border-line pt-6">
+              {[[UsersRound, '3', 'cơ sở TP.HCM'], [BookOpenCheck, '22', 'phân hệ quản trị'], [ShieldCheck, '6', 'vai trò truy cập']].map(([Icon, value, label]) => {
+                const TrendIcon = Icon as typeof UsersRound;
+                return <div key={label as string}><TrendIcon size={18} className="text-accent" /><p className="mt-2 font-display text-2xl font-extrabold tabular-nums text-ink">{value as string}</p><p className="mt-0.5 text-[11px] leading-4 text-muted">{label as string}</p></div>;
+              })}
+            </div>
+          </div>
+          <div className="relative mx-auto w-full max-w-md">
+            <div aria-hidden="true" className="absolute -left-10 top-10 h-36 w-36 rounded-full bg-emerald-100/70 blur-2xl" />
+            <div aria-hidden="true" className="absolute -right-8 bottom-8 h-44 w-44 rounded-full bg-blue-100/80 blur-2xl" />
+            <div className="relative rounded-[26px] border border-line bg-white p-5 shadow-[var(--shadow-float)]">
+              <div className="flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-accent">Minh họa lộ trình</p><h2 className="mt-1 font-display text-lg font-bold">Một tuần học tại Meridian</h2></div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">Đang tuyển sinh</span></div>
+              <div className="mt-5 space-y-3">
+                {[['Giao tiếp A1', 'Thứ 2 · 18:00', 'Buổi 1'], ['TOEIC 550+', 'Thứ 4 · 18:30', 'Buổi 1'], ['IELTS Foundation', 'Thứ 7 · 09:00', 'Buổi 1']].map(([name, schedule, date]) => <div key={name} className="flex items-center gap-3 rounded-xl border border-line bg-canvas p-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-brand"><CalendarDays size={17} /></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{name}</p><p className="mt-0.5 text-[11px] text-muted">{schedule} · {date}</p></div></div>)}
+              </div>
+              <div className="mt-5 rounded-xl bg-brand p-4 text-white">
+                <div className="flex items-center justify-between text-[11px] text-blue-100"><span>Kết quả xếp lớp mẫu</span><Clock3 size={14} /></div>
+                <div className="mt-2 flex items-center justify-between"><div><p className="font-display text-2xl font-extrabold">A2</p><p className="text-[11px] text-blue-100">Trình độ đề xuất</p></div><div className="text-right"><p className="font-display text-2xl font-extrabold tabular-nums">6.5/10</p><p className="text-[11px] text-blue-100">Điểm tham chiếu</p></div></div>
+                <div className="mt-3 flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-[11px]"><Check size={14} className="text-emerald-200" /> Gợi ý lộ trình phù hợp sau bài test</div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
