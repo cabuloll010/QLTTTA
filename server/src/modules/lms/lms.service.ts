@@ -105,11 +105,17 @@ function assertStudentPermission(ctx: AuthContext) {
   }
 }
 
-async function findActiveEnrollment(userId: string, classId: string) {
+/**
+ * Trạng thái ghi danh được phép XEM học liệu/bài tập/điểm (kể cả lớp đã hoàn thành).
+ * Nộp bài mới vẫn chỉ cho ACTIVE — xem activeEnrollmentForClass.
+ */
+const VIEWABLE_ENROLLMENT_STATUSES: Array<'ACTIVE' | 'COMPLETED'> = ['ACTIVE', 'COMPLETED'];
+
+async function findActiveEnrollment(userId: string, classId: string, statuses: Array<'ACTIVE' | 'COMPLETED'> = ['ACTIVE']) {
   const student = await prisma.studentProfile.findUnique({ where: { userId }, select: { id: true } });
   if (!student) return null;
   return prisma.enrollment.findFirst({
-    where: { studentId: student.id, classId, status: 'ACTIVE' },
+    where: { studentId: student.id, classId, status: { in: statuses } },
     select: { id: true },
   });
 }
@@ -134,7 +140,7 @@ async function assertMaterialViewer(ctx: AuthContext, material: MaterialRow) {
     (ctx.id === scope.mainTeacherUserId || ctx.id === scope.assistantTeacherUserId)
   ) return;
   if (ctx.permissions.has('lms.manage_material') && hasClassManagementScope(ctx, scope.branchId)) return;
-  if ((await findActiveEnrollment(ctx.id, material.session.class.id)) === null) {
+  if ((await findActiveEnrollment(ctx.id, material.session.class.id, VIEWABLE_ENROLLMENT_STATUSES)) === null) {
     throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền truy cập học liệu này');
   }
 }
@@ -203,7 +209,7 @@ export async function listSessions(ctx: AuthContext, search?: string) {
   } else {
     const student = await prisma.studentProfile.findUnique({ where: { userId: ctx.id }, select: { id: true } });
     const studentEnrollment = student ? await prisma.enrollment.findMany({
-      where: { studentId: student.id, status: 'ACTIVE' },
+      where: { studentId: student.id, status: { in: VIEWABLE_ENROLLMENT_STATUSES } },
       select: { classId: true },
     }) : [];
     const classIds = [...new Set(studentEnrollment.map((row) => row.classId))];
@@ -237,7 +243,7 @@ export async function listMaterials(ctx: AuthContext, sessionId?: string) {
   } else {
     const student = await prisma.studentProfile.findUnique({ where: { userId: ctx.id }, select: { id: true } });
     const studentClassIds = student ? (await prisma.enrollment.findMany({
-      where: { studentId: student.id, status: 'ACTIVE' },
+      where: { studentId: student.id, status: { in: VIEWABLE_ENROLLMENT_STATUSES } },
       select: { classId: true },
     })).map((row) => row.classId) : [];
     classWhere = { id: { in: studentClassIds } };
@@ -386,7 +392,7 @@ export async function listAssignments(ctx: AuthContext, search?: string) {
   if (!ctx.permissions.has('lms.view')) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xem bài tập');
   const student = await prisma.studentProfile.findUnique({ where: { userId: ctx.id }, select: { id: true } });
   const studentClassIds = student ? (await prisma.enrollment.findMany({
-    where: { studentId: student.id, status: 'ACTIVE' },
+    where: { studentId: student.id, status: { in: VIEWABLE_ENROLLMENT_STATUSES } },
     select: { classId: true },
   })).map((row) => row.classId) : [];
   const staff = ctx.permissions.has('lms.manage_material') || ctx.permissions.has('lms.grade') || ctx.permissions.has('system.manage');
@@ -428,7 +434,7 @@ export async function listAssignments(ctx: AuthContext, search?: string) {
   });
   if (staff) return rows;
   const enrollmentIds = student ? (await prisma.enrollment.findMany({
-    where: { studentId: student.id, status: 'ACTIVE' },
+    where: { studentId: student.id, status: { in: VIEWABLE_ENROLLMENT_STATUSES } },
     select: { id: true },
   })).map((row) => row.id) : [];
   const submissions = enrollmentIds.length ? await prisma.submission.findMany({

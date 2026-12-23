@@ -279,6 +279,8 @@ async function main(): Promise<void> {
           create: { id: sid(`student:${i}`), userId: u.id, studentCode: `HV${pad(i + 1, 4)}`, dateOfBirth: day(2026 - age, 1 + (i % 12), 10), gender: i % 2 ? 'Nữ' : 'Nam', address: BRANCHES[i % 3].name, currentLevel: ['Mất gốc', 'A1', 'A2', 'B1', 'TOEIC 450'][i % 5], parentName: minor ? `Phụ huynh ${name}` : null, parentPhone: minor ? `0912${pad(100000 + i, 6)}` : null, parentEmail: minor ? `phuhuynh.${pad(i + 1, 3)}@example.local` : null, joinedAt: day(2026, 1 + (i % 12), 3) },
           update: {},
         });
+        // Số điện thoại mẫu cho riêng tài khoản học viên demo (idempotent).
+        if (i === 0) await tx.user.update({ where: { id: u.id }, data: { phone: '0909123456' } });
         await userRole(u.id, 'STUDENT');
         studentRows.push({ profileId: profile.id, userId: u.id, branch });
       }
@@ -561,6 +563,82 @@ async function main(): Promise<void> {
         where: { id: retentionClass.id },
         data: { status: 'ONGOING', endDate: day(2027, 1, 10) },
       });
+
+      // 18. Học vụ cho học viên demo hv.minhanh @ CLS-001 (idempotent: ID cố định, upsert)
+      //     Học liệu theo buổi, bài tập có bài đã chấm và bài chưa nộp, bảng điểm 4 kỹ năng theo kỳ.
+      const demoStudentUserId = studentRows[0].userId;
+      const demoEnrollment = await tx.enrollment.findFirst({ where: { studentId: studentRows[0].profileId, classId: classes[0].id }, select: { id: true } });
+      if (!demoEnrollment) throw new Error('Thiếu ghi danh CLS-001 cho hv.minhanh');
+      const cls1Teacher = classes[0].teacher;
+
+      const sessionIdOf = async (n: number) => (await tx.classSession.findUnique({ where: { classId_sessionNumber: { classId: classes[0].id, sessionNumber: n } }, select: { id: true } }))?.id;
+
+      // 18a. Học liệu: một file TXT thật cho mỗi học liệu (copy sang uploads/materials khi seed)
+      const materialSeeds: Array<{ session: number; title: string; file: string; mime: string }> = [
+        { session: 1, title: 'Slide Buổi 1: Chào hỏi và giới thiệu', file: 'buoi-01-greetings.txt', mime: 'text/plain' },
+        { session: 5, title: 'Tài liệu Buổi 5: Thói quen hằng ngày', file: 'buoi-05-daily-routine.txt', mime: 'text/plain' },
+        { session: 10, title: 'Luyện nghe: Mua sắm (Phần 1)', file: 'luyen-nghe-shopping.txt', mime: 'text/plain' },
+        { session: 14, title: 'Từ vựng chủ đề Gia đình', file: 'tu-vung-chu-de-gia-dinh.txt', mime: 'text/plain' },
+      ];
+      const seedAssetsDir = path.resolve(__dirname, 'seed-assets');
+      const uploadsMaterialsDir = path.resolve(__dirname, '..', 'uploads', 'materials');
+      fs.mkdirSync(uploadsMaterialsDir, { recursive: true });
+      for (const m of materialSeeds) {
+        const sessionId = await sessionIdOf(m.session);
+        if (!sessionId) continue;
+        const id = sid(`material:CLS-001:${m.session}:${m.file}`);
+        const storedName = `${id}.txt`;
+        const src = path.join(seedAssetsDir, m.file);
+        const dst = path.join(uploadsMaterialsDir, storedName);
+        if (!fs.existsSync(dst)) fs.copyFileSync(src, dst);
+        const size = fs.statSync(dst).size;
+        await tx.material.upsert({
+          where: { id },
+          create: { id, sessionId, title: m.title, fileName: m.file, storagePath: `materials/${storedName}`, mimeType: m.mime, sizeBytes: size, uploadedById: demoUserIds.get('TEACHER')! },
+          update: { title: m.title, storagePath: `materials/${storedName}`, sizeBytes: size },
+        });
+      }
+
+      // 18b. Bài tập: 1 đã nộp + có điểm/nhận xét, 2 chưa nộp (một bài sắp hết hạn)
+      const assignmentSeeds = [
+        { key: 'hw-1', title: 'Bài tập về nhà: Giới thiệu bản thân', skill: 'SPEAKING', dueAt: day(2026, 1, 20), maxScore: 10 },
+        { key: 'hw-2', title: 'Viết đoạn văn ngày thường (80–120 từ)', skill: 'WRITING', dueAt: day(2026, 12, 28), maxScore: 10 },
+        { key: 'hw-3', title: 'Nghe và trả lời câu hỏi Mua sắm', skill: 'LISTENING', dueAt: day(2027, 1, 5), maxScore: 10 },
+      ] as const;
+      const assignmentIds: Record<string, string> = {};
+      for (const a of assignmentSeeds) {
+        const id = sid(`assignment:CLS-001:${a.key}`);
+        assignmentIds[a.key] = id;
+        await tx.assignment.upsert({
+          where: { id },
+          create: { id, classId: classes[0].id, title: a.title, skill: a.skill, description: `Hoàn thành ${a.title.toLowerCase()} theo hướng dẫn của giảng viên.`, dueAt: a.dueAt, maxScore: dec(a.maxScore) },
+          update: { title: a.title, dueAt: a.dueAt, maxScore: dec(a.maxScore) },
+        });
+      }
+      const submissionId = sid('submission:CLS-001:hw-1:hv.minhanh');
+      await tx.submission.upsert({
+        where: { assignmentId_enrollmentId: { assignmentId: assignmentIds['hw-1'], enrollmentId: demoEnrollment.id } },
+        create: { id: submissionId, assignmentId: assignmentIds['hw-1'], enrollmentId: demoEnrollment.id, textAnswer: 'Hello, my name is Minh Anh. I am a student. I live in Thu Duc.', submittedAt: day(2026, 1, 19), isLate: false, score: dec(8.5), teacherFeedback: 'Phát âm rõ, ngữ điệu tự nhiên. Cần chú ý thêm mạo từ "a" trước "student".', gradedById: cls1Teacher.userId, gradedAt: day(2026, 1, 21) },
+        update: { score: dec(8.5), teacherFeedback: 'Phát âm rõ, ngữ điệu tự nhiên. Cần chú ý thêm mạo từ "a" trước "student".', gradedById: cls1Teacher.userId, gradedAt: day(2026, 1, 21) },
+      });
+
+      // 18c. Bảng điểm định kỳ: mỗi kỳ có đủ 4 kỹ năng (LISTENING/SPEAKING/READING/WRITING) + nhận xét
+      const gradePeriods = [
+        { period: 'Đánh giá tuần 2', remark: 'Tiến bộ rõ ở phần chào hỏi. Cần luyện thêm nghe số đếm.', scores: { LISTENING: 6.5, SPEAKING: 7.0, READING: 7.5, WRITING: 6.0 }, recordedAt: day(2026, 1, 16) },
+        { period: 'Giữa kỳ', remark: 'Phản xạ nói tốt hơn, viết còn lỗi thì hiện tại đơn ngôi thứ ba.', scores: { LISTENING: 7.5, SPEAKING: 7.5, READING: 8.0, WRITING: 6.5 }, recordedAt: day(2026, 2, 14) },
+        { period: 'Cuối tháng', remark: 'Hoàn thành tốt mục tiêu. Duy trì luyện viết mỗi tuần.', scores: { LISTENING: 8.0, SPEAKING: 8.0, READING: 8.5, WRITING: 7.5 }, recordedAt: day(2026, 3, 13) },
+      ] as const;
+      for (const gp of gradePeriods) {
+        for (const skill of ['LISTENING', 'SPEAKING', 'READING', 'WRITING'] as const) {
+          const assessment = `${gp.period}:${skill}`;
+          const id = sid(`grade:${demoEnrollment.id}:${assessment}`);
+          await tx.grade.upsert({
+            where: { id },
+            create: { id, enrollmentId: demoEnrollment.id, assessment, skill, score: dec(gp.scores[skill]), weight: dec(25), remark: gp.remark, recordedAt: gp.recordedAt },
+            update: { score: dec(gp.scores[skill]), remark: gp.remark, recordedAt: gp.recordedAt },
+          });
+        }
+      }
     },
     { timeout: 300000, maxWait: 20000 },
   );

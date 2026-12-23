@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, GraduationCap, KeyRound, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react';
 import { ApiError } from '../../lib/api';
 import { defaultLandingPath, useAuth } from '../../app/AuthProvider';
@@ -7,8 +7,6 @@ import { defaultLandingPath, useAuth } from '../../app/AuthProvider';
 export default function LoginPage() {
   const { login, verifyTwoFactor, status, user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const requestedPath = (location.state as { from?: string } | null)?.from;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [challengeToken, setChallengeToken] = useState('');
@@ -28,7 +26,7 @@ export default function LoginPage() {
   ] as const;
 
   if (status === 'authenticated' && user) {
-    return <Navigate to={requestedPath ?? defaultLandingPath(user)} replace />;
+    return <Navigate to={defaultLandingPath(user)} replace />;
   }
 
   async function submitPassword(event: FormEvent<HTMLFormElement>) {
@@ -40,7 +38,7 @@ export default function LoginPage() {
       if (result.status === '2fa_required') {
         setChallengeToken(result.challengeToken);
       } else {
-        navigate(requestedPath ?? '/dashboard', { replace: true });
+        navigate(defaultLandingPath(result.user), { replace: true });
       }
     } catch (cause) {
       const message = cause instanceof ApiError ? cause.message : cause instanceof Error ? cause.message : 'Đăng nhập không thành công.';
@@ -55,8 +53,8 @@ export default function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      await verifyTwoFactor(challengeToken, code.trim());
-      navigate(requestedPath ?? '/dashboard', { replace: true });
+      const loggedInUser = await verifyTwoFactor(challengeToken, code.trim());
+      navigate(defaultLandingPath(loggedInUser), { replace: true });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Mã xác thực không đúng.');
     } finally {

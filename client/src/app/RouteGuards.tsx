@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { LoaderCircle } from 'lucide-react';
-import { defaultLandingPath, useAuth } from './AuthProvider';
+import { defaultLandingPath, isStudentUser, useAuth } from './AuthProvider';
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { status } = useAuth();
@@ -16,6 +16,20 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (status !== 'authenticated') {
     return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
+  return <>{children}</>;
+}
+
+export function RequireStudent({ children }: { children: ReactNode }) {
+  const { status, user } = useAuth();
+  if (status === 'loading') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-muted" role="status" aria-label="Đang kiểm tra phiên đăng nhập">
+        <LoaderCircle size={22} strokeWidth={1.75} className="animate-spin" />
+      </div>
+    );
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (!isStudentUser(user)) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
 

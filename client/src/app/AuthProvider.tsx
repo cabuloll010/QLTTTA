@@ -6,6 +6,7 @@ export interface AuthUser {
   id: string;
   email: string;
   fullName: string;
+  phone: string | null;
   branchId: string | null;
   roles: string[];
   permissions: string[];
@@ -21,13 +22,13 @@ export interface TwoFactorChallenge {
 interface AuthContextValue {
   user: AuthUser | null;
   status: AuthStatus;
-  login: (email: string, password: string) => Promise<{ status: 'ok' } | { status: '2fa_required'; challengeToken: string }>;
-  verifyTwoFactor: (challengeToken: string, code: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<{ status: 'ok'; user: AuthUser } | { status: '2fa_required'; challengeToken: string }>;
+  verifyTwoFactor: (challengeToken: string, code: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
   hasPermission: (code: string) => boolean;
   hasAnyPermission: (...codes: string[]) => boolean;
-  reloadUser: () => Promise<void>;
+  reloadUser: () => Promise<AuthUser>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -41,10 +42,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
 
-  const reloadUser = useCallback(async () => {
+  const reloadUser = useCallback(async (): Promise<AuthUser> => {
     const me = await loadMe();
     setUser(me);
     setStatus('authenticated');
+    return me;
   }, []);
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (
     email: string,
     password: string,
-  ): Promise<{ status: 'ok' } | { status: '2fa_required'; challengeToken: string }> => {
+  ): Promise<{ status: 'ok'; user: AuthUser } | { status: '2fa_required'; challengeToken: string }> => {
     const payload = await apiFetch<{ accessToken?: string; requiresTwoFactor?: boolean; challengeToken?: string }>(
       '/api/auth/login',
       { method: 'POST', body: { email, password }, skipAuth: true, retryOnUnauthorized: false },
@@ -90,18 +92,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setAccessToken(payload.data.accessToken);
     setSessionHint(true);
-    await reloadUser();
-    return { status: 'ok' };
+    const user = await reloadUser();
+    return { status: 'ok', user };
   }, [reloadUser]);
 
-  const verifyTwoFactor = useCallback(async (challengeToken: string, code: string) => {
+  const verifyTwoFactor = useCallback(async (challengeToken: string, code: string): Promise<AuthUser> => {
     const payload = await apiFetch<{ accessToken: string }>(
       '/api/auth/2fa/verify-login',
       { method: 'POST', body: { challengeToken, code }, skipAuth: true, retryOnUnauthorized: false },
     );
     setAccessToken(payload.data.accessToken);
     setSessionHint(true);
-    await reloadUser();
+    return reloadUser();
   }, [reloadUser]);
 
   const logout = useCallback(async () => {
@@ -152,9 +154,11 @@ export function useAuth(): AuthContextValue {
   return ctx;
 }
 
-/** Trang mặc định theo quyền thực từ /me, không theo tên vai trò. */
+/** Chỉ tài khoản STUDENT mới có trang mặc định là Cổng học viên. */
 export function defaultLandingPath(user: AuthUser): string {
-  if (user.permissions.includes('audit.view')) return '/admin/security';
-  if (user.permissions.includes('attendance.checkin') || user.permissions.includes('lms.take_exam')) return '/portal';
-  return '/admin';
+  return user.roles.includes('STUDENT') ? '/portal' : '/dashboard';
+}
+
+export function isStudentUser(user: AuthUser): boolean {
+  return user.roles.includes('STUDENT');
 }

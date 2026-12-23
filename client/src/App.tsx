@@ -1,11 +1,12 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { ArrowRight, BookOpenCheck, CalendarDays, Check, Clock3, GraduationCap, MapPin, ShieldCheck, UsersRound } from 'lucide-react';
 import { AuthProvider, defaultLandingPath, useAuth } from './app/AuthProvider';
-import { RequireAuth, RequirePermission } from './app/RouteGuards';
+import { RequireAuth, RequirePermission, RequireStudent } from './app/RouteGuards';
 import PublicLayout from './components/layout/PublicLayout';
 import DashboardLayout from './components/layout/DashboardLayout';
 import PortalMobileLayout from './components/layout/PortalMobileLayout';
 import LoginPage from './features/auth/LoginPage';
+import PortalProfilePage from './features/auth/PortalProfilePage';
 import SecurityPage from './features/security/SecurityPage';
 import BranchesPage from './features/branches/BranchesPage';
 import AssetsPage from './features/assets/AssetsPage';
@@ -175,6 +176,7 @@ function NavigatorHint() {
 function AuthenticatedIndex() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
+  if (defaultLandingPath(user) === '/dashboard') return <AdminHome />;
   return <Navigate to={defaultLandingPath(user)} replace />;
 }
 
@@ -280,7 +282,9 @@ export default function App() {
         <Route
           element={
             <RequireAuth>
-              <PortalMobileLayout />
+              <RequireStudent>
+                <PortalMobileLayout />
+              </RequireStudent>
             </RequireAuth>
           }
         >
@@ -293,7 +297,7 @@ export default function App() {
           <Route path="/portal/finance" element={<RequirePermission permission="finance.view"><FinancePage /></RequirePermission>} />
           <Route path="/portal/certificates" element={<RequirePermission permission="certificate.view"><CertificatesPage /></RequirePermission>} />
           <Route path="/portal/support" element={<RequireAnyPermission permissions={['ticket.view', 'ticket.create', 'ticket.resolve', 'notification.view']}><SupportPage /></RequireAnyPermission>} />
-          <Route path="/portal/profile" element={<PortalPlaceholder title="Cá nhân" description="Thông tin tài khoản và bảo mật của bạn." />} />
+          <Route path="/portal/profile" element={<PortalProfilePage />} />
         </Route>
         <Route path="/dashboard" element={<RequireAuth><AuthenticatedIndex /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />
