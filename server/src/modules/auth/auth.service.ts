@@ -79,6 +79,7 @@ export interface PublicUser {
   id: string;
   email: string;
   fullName: string;
+  phone: string | null;
   branchId: string | null;
   roles: string[];
   permissions: string[];
@@ -89,6 +90,7 @@ function toPublicUser(ctx: AuthContext): PublicUser {
     id: ctx.id,
     email: ctx.email,
     fullName: ctx.fullName,
+    phone: ctx.phone,
     branchId: ctx.branchId,
     roles: ctx.roles,
     permissions: Array.from(ctx.permissions).sort(),
@@ -641,4 +643,49 @@ export function getMe(req: Request): PublicUser {
     throw new AppError(401, 'UNAUTHORIZED', 'Thiếu token xác thực');
   }
   return toPublicUser(ctx);
+}
+
+const PASSWORD_BCRYPT_COST = 10;
+
+/**
+ * Đổi mật khẩu cho người đang đăng nhập.
+ * - Bắt buộc đúng mật khẩu hiện tại (chống dùng access token bị lộ để đổi mật khẩu).
+ * - Thu hồi mọi refresh token còn hiệu lực (các thiết bị khác phải đăng nhập lại).
+ * - Ghi AuditLog PASSWORD_CHANGED, không ghi mật khẩu hay hash vào log.
+ */
+export async function changePassword(req: Request, res: Response, input: { currentPassword: string; newPassword: string }): Promise<void> {
+  const ctx = req.auth;
+  if (!ctx) throw new AppError(401, 'UNAUTHORIZED', 'Thiếu token xác thực');
+  const meta = metaFromRequest(req);
+
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: ctx.id }, select: { id: true, passwordHash: true } });
+  const currentOk = await bcrypt.compare(input.currentPassword, user.passwordHash);
+  if (!currentOk) {
+    await writeAudit({
+      actorId: user.id,
+      action: 'PASSWORD_CHANGE_FAILED',
+      entity: 'User',
+      entityId: user.id,
+      after: { reason: 'INVALID_CURRENT_PASSWORD' },
+      meta,
+    });
+    throw new AppError(400, 'INVALID_CURRENT_PASSWORD', 'Mật khẩu hiện tại không đúng');
+  }
+
+  const newHash = await bcrypt.hash(input.newPassword, PASSWORD_BCRYPT_COST);
+  const revoked = await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: user.id }, data: { passwordHash: newHash, failedLoginAttempts: 0, lockedUntil: null } });
+    const result = await tx.refreshToken.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+    return result.count;
+  });
+
+  await writeAudit({
+    actorId: user.id,
+    action: 'PASSWORD_CHANGED',
+    entity: 'User',
+    entityId: user.id,
+    after: { revokedSessions: revoked },
+    meta,
+  });
+  clearRefreshCookie(res);
 }

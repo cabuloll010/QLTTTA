@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { sendSuccess } from '../../utils/apiResponse';
 import {
   clearRefreshCookie,
+  changePassword,
   disableTwoFactor,
   enableTwoFactor,
   getMe,
@@ -16,6 +17,7 @@ import {
   type PublicUser,
 } from './auth.service';
 import type {
+  ChangePasswordInput,
   LoginInput,
   TwoFactorCodeInput,
   TwoFactorDisableInput,
@@ -91,4 +93,10 @@ export async function logoutAllController(req: Request, res: Response): Promise<
 export function meController(req: Request, res: Response): void {
   const user: PublicUser = getMe(req);
   sendSuccess(res, { user });
+}
+
+export async function changePasswordController(req: Request, res: Response): Promise<void> {
+  const input = req.body as ChangePasswordInput;
+  await changePassword(req, res, { currentPassword: input.currentPassword, newPassword: input.newPassword });
+  sendSuccess(res, { changed: true });
 }

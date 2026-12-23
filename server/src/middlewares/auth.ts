@@ -9,6 +9,7 @@ export interface AuthContext {
   id: string;
   email: string;
   fullName: string;
+  phone: string | null;
   branchId: string | null;
   roles: string[];
   permissions: Set<string>;
@@ -55,6 +56,7 @@ export async function loadAuthContext(userId: string): Promise<AuthContext | nul
       id: true,
       email: true,
       fullName: true,
+      phone: true,
       status: true,
       branchId: true,
       userRoles: {
@@ -80,6 +82,7 @@ export async function loadAuthContext(userId: string): Promise<AuthContext | nul
     id: user.id,
     email: user.email,
     fullName: user.fullName,
+    phone: user.phone,
     branchId: user.branchId,
     roles,
     permissions,

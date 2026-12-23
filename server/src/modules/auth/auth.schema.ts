@@ -29,6 +29,23 @@ export const twoFactorVerifyLoginSchema = z.object({
   code: z.string({ message: 'Mã xác thực là bắt buộc' }).trim().min(6, 'Mã xác thực là bắt buộc').max(20, 'Mã xác thực quá dài'),
 });
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string({ message: 'Mật khẩu hiện tại là bắt buộc' }).min(1, 'Mật khẩu hiện tại là bắt buộc').max(128, 'Mật khẩu quá dài'),
+    newPassword: z
+      .string({ message: 'Mật khẩu mới là bắt buộc' })
+      .min(10, 'Mật khẩu mới phải có ít nhất 10 ký tự')
+      .max(128, 'Mật khẩu quá dài')
+      .regex(/[A-Z]/, 'Mật khẩu mới phải có ít nhất một chữ hoa')
+      .regex(/[a-z]/, 'Mật khẩu mới phải có ít nhất một chữ thường')
+      .regex(/[0-9]/, 'Mật khẩu mới phải có ít nhất một chữ số'),
+  })
+  .refine((value) => value.currentPassword !== value.newPassword, {
+    message: 'Mật khẩu mới phải khác mật khẩu hiện tại',
+    path: ['newPassword'],
+  });
+
 export type TwoFactorCodeInput = z.infer<typeof twoFactorCodeSchema>;
 export type TwoFactorDisableInput = z.infer<typeof twoFactorDisableSchema>;
 export type TwoFactorVerifyLoginInput = z.infer<typeof twoFactorVerifyLoginSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

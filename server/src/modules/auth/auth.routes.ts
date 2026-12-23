@@ -4,6 +4,7 @@ import { asyncHandler } from '../../middlewares/errorHandler';
 import { rateLimit } from '../../middlewares/rateLimit';
 import { validateBody } from '../../middlewares/validate';
 import {
+  changePasswordController,
   loginController,
   logoutAllController,
   logoutController,
@@ -16,6 +17,7 @@ import {
   verifyTwoFactorLoginController,
 } from './auth.controller';
 import {
+  changePasswordSchema,
   loginSchema,
   twoFactorCodeSchema,
   twoFactorDisableSchema,
@@ -141,6 +143,41 @@ authRouter.post('/logout-all', authenticate, asyncHandler(logoutAllController));
  *       401: { description: UNAUTHORIZED }
  */
 authRouter.get('/me', authenticate, meController);
+
+/**
+ * @openapi
+ * /api/auth/change-password:
+ *   post:
+ *     summary: Đổi mật khẩu của tài khoản đang đăng nhập
+ *     description: >
+ *       Yêu cầu đúng mật khẩu hiện tại. Mật khẩu mới tối thiểu 10 ký tự, có chữ hoa, chữ thường và chữ số,
+ *       không trùng mật khẩu cũ. Sau khi đổi, toàn bộ phiên refresh token đang hoạt động bị thu hồi.
+ *     tags: [Xác thực]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [currentPassword, newPassword]
+ *             properties:
+ *               currentPassword: { type: string, format: password }
+ *               newPassword: { type: string, format: password, minLength: 10 }
+ *     responses:
+ *       200: { description: Đổi mật khẩu thành công, phiên hiện tại đã đăng xuất }
+ *       400: { description: VALIDATION_ERROR hoặc INVALID_CURRENT_PASSWORD }
+ *       401: { description: UNAUTHORIZED }
+ *       429: { description: Vượt giới hạn thử mật khẩu }
+ */
+authRouter.post(
+  '/change-password',
+  authenticate,
+  rateLimit({ keyPrefix: 'auth:change-password', windowSeconds: 15 * 60, max: 10 }),
+  validateBody(changePasswordSchema),
+  asyncHandler(changePasswordController),
+);
 
 /**
  * @openapi
