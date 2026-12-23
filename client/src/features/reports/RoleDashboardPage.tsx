@@ -36,7 +36,7 @@ const EXPORT_LABELS: Record<ExportType, { label: string; permission: string[] }>
   grades: { label: 'Bảng điểm', permission: ['lms.view', 'finance.export'] },
   payroll: { label: 'Bảng lương', permission: ['payroll.manage', 'payroll.approve', 'payroll.view_own', 'finance.export'] },
   debts: { label: 'Công nợ', permission: ['finance.view', 'finance.export'] },
-  revenue: { label: 'Doanh thu thực thu', permission: ['finance.view', 'finance.export'] },
+  revenue: { label: 'Doanh thu thực thu', permission: ['finance.pnl_view', 'finance.export'] },
 };
 function money(value: string | number): string { return typeof value === 'number' ? `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value)}₫` : value; }
 function allowedPerspectives(permissions: string[]): Perspective[] {

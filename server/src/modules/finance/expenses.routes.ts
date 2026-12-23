@@ -35,7 +35,7 @@ expensesRouter.use(authenticate);
  *           schema: { type: object, required: [category, title, amount, expenseDate], properties: { branchId: { type: string, format: uuid }, category: { type: string, enum: [RENT, SALARY, UTILITY, MARKETING, MAINTENANCE, OTHER] }, title: { type: string }, amount: { type: number }, expenseDate: { type: string }, note: { type: string } } }
  *     responses: { 201: { description: Khoản chi đã ghi nhận }, 403: { description: FORBIDDEN } }
  */
-expensesRouter.get('/expenses', requirePermission('finance.view'), validateQuery(expenseListSchema), asyncHandler(listExpensesController));
+expensesRouter.get('/expenses', requirePermission('finance.pnl_view'), validateQuery(expenseListSchema), asyncHandler(listExpensesController));
 expensesRouter.post('/expenses', requirePermission('finance.expense_manage'), validateBody(createExpenseSchema), asyncHandler(createExpenseController));
 expensesRouter.put('/expenses/:expenseId', requirePermission('finance.expense_manage'), validateBody(updateExpenseSchema), asyncHandler(updateExpenseController));
 expensesRouter.delete('/expenses/:expenseId', requirePermission('finance.expense_manage'), asyncHandler(deleteExpenseController));
@@ -56,4 +56,4 @@ expensesRouter.delete('/expenses/:expenseId', requirePermission('finance.expense
  *       - { in: query, name: includeDraftPayroll, schema: { type: boolean, default: false } }
  *     responses: { 200: { description: Báo cáo tổng hợp, timeline và chi tiết chi nhánh/khóa học } }
  */
-expensesRouter.get('/reports/profit', requirePermission('finance.view'), validateQuery(profitReportSchema), asyncHandler(profitReportController));
+expensesRouter.get('/reports/profit', requirePermission('finance.pnl_view'), validateQuery(profitReportSchema), asyncHandler(profitReportController));

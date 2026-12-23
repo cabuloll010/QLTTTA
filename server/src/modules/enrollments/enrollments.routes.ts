@@ -56,7 +56,7 @@ enrollmentsRouter.use(authenticate);
  *       200: { description: Lớp học và suất còn lại trong phạm vi chi nhánh }
  *       403: { description: FORBIDDEN }
  */
-enrollmentsRouter.get('/enrollments/options', requireAnyPermission(['enrollment.view', 'enrollment.create', 'enrollment.approve']), asyncHandler(listEnrollmentOptionsController));
+enrollmentsRouter.get('/enrollments/options', requireAnyPermission(['enrollment.create', 'enrollment.approve', 'system.manage', 'crm.view', 'class.manage']), asyncHandler(listEnrollmentOptionsController));
 
 /**
  * @openapi

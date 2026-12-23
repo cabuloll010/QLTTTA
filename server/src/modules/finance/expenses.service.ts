@@ -10,6 +10,8 @@ import type { CreateExpenseInput, ExpenseListQuery, ProfitReportQuery, UpdateExp
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 function isChainWideStaff(ctx: AuthContext) { return isChainWide(ctx); }
 function canManageExpenses(ctx: AuthContext) { return ctx.permissions.has('finance.expense_manage'); }
+/** Thu chi & P&L chỉ dành cho SUPER_ADMIN, ACCOUNTANT và BRANCH_MANAGER (có finance.pnl_view). */
+function canViewPnl(ctx: AuthContext) { return ctx.permissions.has('finance.pnl_view'); }
 function assertBranch(ctx: AuthContext, branchId: string, action = 'truy cập') {
   if (isChainWideStaff(ctx)) return;
   if (!ctx.branchId || ctx.branchId !== branchId) throw new AppError(403, 'FORBIDDEN', `Bạn không có quyền ${action} dữ liệu chi nhánh khác`);
@@ -36,7 +38,7 @@ function expenseView(row: Prisma.ExpenseGetPayload<{ select: typeof expenseSelec
 }
 
 export async function listExpenses(ctx: AuthContext, query: ExpenseListQuery) {
-  if (!ctx.permissions.has('finance.view') && !canManageExpenses(ctx)) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi phí');
+  if (!canViewPnl(ctx)) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi phí');
   const branchId = isChainWideStaff(ctx) ? query.branchId : ctx.branchId;
   if (!isChainWideStaff(ctx) && !branchId) throw new AppError(403, 'FORBIDDEN', 'Tài khoản chưa được gán chi nhánh');
   if (!isChainWideStaff(ctx) && query.branchId && query.branchId !== ctx.branchId) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xem chi phí của chi nhánh khác');
@@ -122,8 +124,7 @@ function dateRange(query: ProfitReportQuery): { from: Date; to: Date } {
 
 /** Báo cáo doanh thu thực thu, công nợ, chi phí, lương và lợi nhuận ròng theo chi nhánh và khóa học. */
 export async function profitReport(ctx: AuthContext, query: ProfitReportQuery) {
-  if (!ctx.permissions.has('finance.view') && !ctx.permissions.has('finance.export')) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xem báo cáo lợi nhuận');
-  if (!isChainWideStaff(ctx) && !ctx.permissions.has('finance.view') && !ctx.permissions.has('finance.expense_manage')) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xem báo cáo lợi nhuận');
+  if (!canViewPnl(ctx)) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xem báo cáo lợi nhuận');
   const branchId = isChainWideStaff(ctx) ? query.branchId : ctx.branchId;
   if (!isChainWideStaff(ctx) && !branchId) throw new AppError(403, 'FORBIDDEN', 'Tài khoản chưa được gán chi nhánh');
   if (!isChainWideStaff(ctx) && query.branchId && query.branchId !== ctx.branchId) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xem báo cáo của chi nhánh khác');

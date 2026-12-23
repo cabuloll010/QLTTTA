@@ -14,7 +14,7 @@ async function login(p: string) { const r = await request(api).post('/api/auth/l
 
 beforeAll(async () => {
   expect(process.env.DATABASE_URL ?? '').toContain('meridian_erp_e2e');
-  const managerRole = await role('MGR', ['finance.view', 'finance.expense_manage', 'finance.export', 'system.manage']); const branchRole = await role('BRANCH', ['finance.view', 'finance.expense_manage', 'finance.export']); const accountRole = await role('ACC', ['finance.view', 'finance.expense_manage']);
+  const managerRole = await role('MGR', ['finance.view', 'finance.pnl_view', 'finance.expense_manage', 'finance.export', 'system.manage']); const branchRole = await role('BRANCH', ['finance.view', 'finance.pnl_view', 'finance.expense_manage', 'finance.export']); const accountRole = await role('ACC', ['finance.view', 'finance.pnl_view', 'finance.expense_manage']);
   const a = await prisma.branch.create({ data: { code: `EA${key}`, name: 'Cơ sở thu chi A', address: '1 Đường Thu Chi, TP.HCM', phone: '02837010001' } }); const b = await prisma.branch.create({ data: { code: `EB${key}`, name: 'Cơ sở thu chi B', address: '2 Đường Thu Chi, TP.HCM', phone: '02837010002' } }); branchA = a.id; branchB = b.id; branchIds.push(a.id,b.id);
   await user('manager', managerRole, null); await user('branch', branchRole, branchA); await user('accountant', accountRole, branchA);
   managerToken = await login('manager'); branchBToken = await login('branch'); accountantToken = await login('accountant');

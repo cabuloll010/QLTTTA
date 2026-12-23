@@ -121,7 +121,7 @@ aiRouter.post('/chat', requireAnyPermission(['ai.chatbot', 'system.manage']), va
  *     responses:
  *       200: { description: Danh sách câu hỏi mẫu }
  */
-aiRouter.get('/text-to-sql/samples', requireAnyPermission(['ai.text_to_sql', 'system.manage']), asyncHandler(textToSqlSamplesController));
+aiRouter.get('/text-to-sql/samples', requirePermission('system.manage'), asyncHandler(textToSqlSamplesController));
 
 /**
  * @openapi
@@ -144,7 +144,7 @@ aiRouter.get('/text-to-sql/samples', requireAnyPermission(['ai.text_to_sql', 'sy
  *       400: { description: AI_SQL_BLOCKED hoặc VALIDATION_ERROR }
  *       403: { description: FORBIDDEN }
  */
-aiRouter.post('/text-to-sql', requireAnyPermission(['ai.text_to_sql', 'system.manage']), validateBody(textToSqlSchema), asyncHandler(textToSqlController));
+aiRouter.post('/text-to-sql', requirePermission('system.manage'), validateBody(textToSqlSchema), asyncHandler(textToSqlController));
 
 /**
  * @openapi

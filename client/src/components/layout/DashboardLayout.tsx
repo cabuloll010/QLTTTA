@@ -23,11 +23,11 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/erp/courses', label: 'Khóa học & Đề cương', description: 'Chương trình đào tạo và nội dung từng buổi', icon: BookOpen, requiredPermission: 'course.view' },
   { to: '/erp/timetable', label: 'Thời khóa biểu', description: 'Lịch buổi học theo tuần, tháng và lịch bảo trì phòng', icon: CalendarDays, requiredPermission: 'class.view' },
   { to: '/finance', label: 'Học phí & Hóa đơn', description: 'Công nợ, trả góp, PDF hóa đơn và biên nhận email', icon: Wallet, requiredPermission: 'finance.view' },
-  { to: '/finance/profitability', label: 'Thu chi & Lợi nhuận', description: 'Doanh thu thực thu, công nợ, chi phí và lợi nhuận theo chi nhánh/khóa học', icon: BarChart3, requiredPermission: 'finance.view' },
+  { to: '/finance/profitability', label: 'Thu chi & Lợi nhuận', description: 'Doanh thu thực thu, công nợ, chi phí và lợi nhuận theo chi nhánh/khóa học', icon: BarChart3, requiredPermission: 'finance.pnl_view' },
   { to: '/support', label: 'Hỗ trợ & Thông báo', description: 'Ticket hỗ trợ, phản hồi và thông báo realtime', icon: Bell, requiredPermission: '', anyPermissions: ['ticket.view', 'ticket.create', 'ticket.resolve', 'notification.view'] },
   { to: '/erp/payroll', label: 'Công dạy & Bảng lương', description: 'Chấm công giờ dạy, thưởng/phạt và chốt lương tháng', icon: Banknote, requiredPermission: '', anyPermissions: ['payroll.manage', 'payroll.approve', 'payroll.view_own'] },
   { to: '/erp/vouchers', label: 'Voucher & Học bổng', description: 'Mã giảm giá, học bổng và combo liên khóa', icon: BadgePercent, requiredPermission: 'finance.invoice_manage' },
-  { to: '/erp/students', label: 'Học viên & Ghi danh', description: 'Hồ sơ học viên, phụ huynh, lớp học và yêu cầu duyệt', icon: GraduationCap, requiredPermission: 'enrollment.view' },
+  { to: '/erp/students', label: 'Học viên & Ghi danh', description: 'Hồ sơ học viên, phụ huynh, lớp học và yêu cầu duyệt', icon: GraduationCap, requiredPermission: '', anyPermissions: ['enrollment.create', 'enrollment.approve', 'crm.view', 'class.manage', 'system.manage'] },
   { to: '/erp/retention', label: 'Tái đăng ký', description: 'Danh sách học viên cần chăm sóc cuối khóa', icon: Phone, requiredPermission: 'crm.view' },
   { to: '/erp/attendance', label: 'Điểm danh lớp', description: 'Điểm danh thủ công và mở QR cho lớp phụ trách', icon: CalendarDays, requiredPermission: 'attendance.manage' },
   { to: '/erp/lms', label: 'Học liệu & Bài tập', description: 'Kho học liệu theo buổi, giao bài, nộp bài và chấm nhận xét', icon: Library, requiredPermission: 'lms.view' },
@@ -38,7 +38,28 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { to: '/ai/insights', label: 'Lộ trình & phân tích AI', description: 'Gợi ý lộ trình đầu vào, nguy cơ bỏ học và forecast vận hành', icon: BarChart3, requiredPermission: '', anyPermissions: ['ai.forecast', 'ai.dropout_risk', 'system.manage'] },
 ];
 
+/** Học viên chỉ thấy các mục phục vụ chính mình; ẩn hoàn toàn thu chi, học viên, lương, CRM, an toàn. */
+const STUDENT_NAV_ITEMS: DashboardNavItem[] = [
+  { to: '/portal', label: 'Tổng quan cá nhân', description: 'Thông tin học viên và lối tắt học tập', icon: LayoutDashboard, requiredPermission: '' },
+  { to: '/portal/schedule', label: 'Thời khóa biểu / Lớp của tôi', description: 'Lịch học và các lớp đang theo học', icon: CalendarDays, requiredPermission: '' },
+  { to: '/finance', label: 'Học phí & Hóa đơn', description: 'Hóa đơn học phí và thanh toán của tôi', icon: Wallet, requiredPermission: 'finance.view' },
+  { to: '/erp/lms', label: 'Học liệu & Bài tập', description: 'Tài liệu lớp học và bài tập được giao', icon: Library, requiredPermission: 'lms.view' },
+  { to: '/erp/exams', label: 'Ngân hàng & Thi online', description: 'Bài thi trực tuyến được giao', icon: ClipboardList, requiredPermission: 'lms.view' },
+  { to: '/erp/grades', label: 'Bảng điểm & đánh giá', description: 'Điểm bốn kỹ năng và nhận xét của giảng viên', icon: ClipboardList, requiredPermission: 'lms.view' },
+  { to: '/erp/certificates', label: 'Chứng chỉ hoàn thành', description: 'Chứng chỉ đã được cấp cho tôi', icon: Award, requiredPermission: 'certificate.view' },
+  { to: '/support', label: 'Hỗ trợ & Thông báo', description: 'Ticket hỗ trợ và thông báo của tôi', icon: Bell, requiredPermission: '', anyPermissions: ['ticket.view', 'ticket.create', 'ticket.resolve', 'notification.view'] },
+];
+
+const STUDENT_ONLY_ROLE = 'STUDENT';
+
+export function isStudentOnly(user: AuthUser): boolean {
+  return user.roles.includes(STUDENT_ONLY_ROLE) && !user.permissions.some((code) => code === 'system.manage' || code === 'class.manage' || code === 'enrollment.create' || code === 'enrollment.approve' || code === 'crm.view' || code === 'finance.invoice_manage' || code === 'payroll.manage' || code === 'audit.view');
+}
+
 export function navItemsForUser(user: AuthUser): DashboardNavItem[] {
+  if (isStudentOnly(user)) {
+    return STUDENT_NAV_ITEMS.filter((item) => item.anyPermissions ? item.anyPermissions.some((permission) => user.permissions.includes(permission)) : !item.requiredPermission || user.permissions.includes(item.requiredPermission));
+  }
   return NAV_ITEMS.filter((item) => item.anyPermissions ? item.anyPermissions.some((permission) => user.permissions.includes(permission)) : !item.requiredPermission || user.permissions.includes(item.requiredPermission));
 }
 

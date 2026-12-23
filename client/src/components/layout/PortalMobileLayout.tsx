@@ -1,22 +1,26 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarDays, ClipboardList, Home, QrCode, UserRound, ChartNoAxesCombined } from 'lucide-react';
+import { Award, Bell, BookOpen, CalendarDays, ClipboardList, Home, QrCode, UserRound, Wallet, ChartNoAxesCombined } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
 import { roleLabel } from './DashboardLayout';
 
 const PORTAL_NAV = [
-  { to: '/portal', label: 'Tổng quan', icon: Home, end: true },
-  { to: '/portal/schedule', label: 'Lịch học', icon: CalendarDays, end: false },
-  { to: '/portal/attendance', label: 'Điểm danh', icon: QrCode, end: false },
-  { to: '/portal/lms', label: 'Học liệu', icon: BookOpen, end: false },
-  { to: '/portal/exams', label: 'Thi online', icon: ClipboardList, end: false },
-  { to: '/portal/grades', label: 'Bảng điểm', icon: ChartNoAxesCombined, end: false },
-  { to: '/portal/profile', label: 'Cá nhân', icon: UserRound, end: false },
+  { to: '/portal', label: 'Tổng quan', icon: Home, end: true, permission: '' },
+  { to: '/portal/schedule', label: 'Lịch học', icon: CalendarDays, end: false, permission: '' },
+  { to: '/portal/attendance', label: 'Điểm danh', icon: QrCode, end: false, permission: 'attendance.checkin' },
+  { to: '/portal/finance', label: 'Học phí', icon: Wallet, end: false, permission: 'finance.view' },
+  { to: '/portal/lms', label: 'Học liệu', icon: BookOpen, end: false, permission: 'lms.view' },
+  { to: '/portal/exams', label: 'Thi online', icon: ClipboardList, end: false, permission: 'lms.view' },
+  { to: '/portal/grades', label: 'Bảng điểm', icon: ChartNoAxesCombined, end: false, permission: 'lms.view' },
+  { to: '/portal/certificates', label: 'Chứng chỉ', icon: Award, end: false, permission: 'certificate.view' },
+  { to: '/portal/support', label: 'Hỗ trợ', icon: Bell, end: false, permission: 'ticket.view' },
+  { to: '/portal/profile', label: 'Cá nhân', icon: UserRound, end: false, permission: '' },
 ];
 
 export default function PortalMobileLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, hasPermission } = useAuth();
   const navigate = useNavigate();
   if (!user) return null;
+  const items = PORTAL_NAV.filter((item) => !item.permission || hasPermission(item.permission));
 
   async function handleLogout() {
     await logout();
@@ -44,8 +48,8 @@ export default function PortalMobileLayout() {
         aria-label="Điều hướng học viên"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="mx-auto grid max-w-lg grid-cols-6">
-          {PORTAL_NAV.map((item) => {
+        <div className="mx-auto grid max-w-lg grid-cols-5">
+          {items.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../../config/prisma';
 import { authenticate } from '../../middlewares/auth';
 import { asyncHandler } from '../../middlewares/errorHandler';
-import { requirePermission } from '../../middlewares/rbac';
+import { requireAnyPermission, requirePermission } from '../../middlewares/rbac';
 import { scopeGuard } from '../../middlewares/scopeGuard';
 import { validateBody } from '../../middlewares/validate';
 import { validateQuery } from '../../middlewares/validateQuery';
@@ -96,7 +96,7 @@ studentsRouter.use(authenticate);
  *       403: { description: FORBIDDEN }
  *       409: { description: STUDENT_ALREADY_EXISTS }
  */
-studentsRouter.get('/', requirePermission('enrollment.view'), validateQuery(studentListQuerySchema), asyncHandler(listStudentsController));
+studentsRouter.get('/', requireAnyPermission(['enrollment.create', 'enrollment.approve', 'crm.view', 'class.manage', 'system.manage']), validateQuery(studentListQuerySchema), asyncHandler(listStudentsController));
 studentsRouter.post('/', requirePermission('enrollment.create'), validateBody(createStudentSchema), asyncHandler(createStudentController));
 
 /**

@@ -63,8 +63,7 @@ function chartFor(rows: Row[], sql: string): ChartSuggestion {
   return { type: 'bar', xKey, yKey, label: `${yKey} theo ${xKey}` };
 }
 function assertCanUse(ctx: AuthContext) {
-  // The views expose chain-wide student and finance data. Until branch-filtered views exist,
-  // only chain administrators may execute arbitrary natural-language queries.
+  // View v_ai_* là toàn chuỗi (học viên, doanh thu, lương). Chỉ SUPER_ADMIN được hỏi tự do.
   if (!ctx.permissions.has('system.manage')) {
     throw new AppError(403, 'FORBIDDEN', 'Trợ lý Text-to-SQL hiện chỉ dành cho quản trị viên toàn chuỗi');
   }

@@ -188,16 +188,14 @@ async function reportRows(ctx: AuthContext, type: ExportType, query: ExportQuery
     });
     return { title: 'Công nợ học phí', columns: [{ header: 'Hóa đơn', key: 'invoice' }, { header: 'Học viên', key: 'student', width: 28 }, { header: 'Mã HV', key: 'studentCode' }, { header: 'Lớp', key: 'class' }, { header: 'Khóa học', key: 'course', width: 30 }, { header: 'Chi nhánh', key: 'branch', width: 28 }, { header: 'Tổng tiền', key: 'total' }, { header: 'Đã thu', key: 'paid' }, { header: 'Còn nợ', key: 'outstanding' }, { header: 'Đến hạn', key: 'dueDate' }, { header: 'Trạng thái', key: 'status' }], rows: rows.map((row) => ({ invoice: row.invoiceNumber, student: row.enrollment.student.user.fullName, studentCode: row.enrollment.student.studentCode, class: row.enrollment.class.code, course: row.enrollment.class.course.name, branch: row.branch.name, total: Number(row.totalAmount), paid: Number(row.paidAmount), outstanding: Number(row.totalAmount.minus(row.paidAmount)), dueDate: row.dueDate.toISOString().slice(0, 10), status: row.status })) };
   }
-  if (!ctx.permissions.has('finance.view') && !ctx.permissions.has('finance.export')) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xuất doanh thu');
-  const ownOnly = !isFinanceStaff(ctx);
-  const ownProfile = ownOnly ? await prisma.studentProfile.findUnique({ where: { userId: ctx.id }, select: { id: true } }) : null;
-  if (ownOnly && !ownProfile) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xuất doanh thu của chi nhánh');
+  // Báo cáo doanh thu toàn chi nhánh/chuỗi: chỉ người có finance.pnl_view (không có chế độ "chỉ của tôi" cho học viên).
+  if (!ctx.permissions.has('finance.pnl_view')) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xuất doanh thu');
   const rows = await prisma.payment.findMany({
     where: {
       status: 'PAID',
       ...(dates ? { paidAt: dates } : {}),
       ...(query.monthKey ? { paidAt: prismaMonth(query.monthKey) } : {}),
-      ...(ownOnly ? { invoice: { enrollment: { studentId: ownProfile!.id } } } : branchId ? { invoice: { branchId } } : {}),
+      ...(branchId ? { invoice: { branchId } } : {}),
     },
     orderBy: [{ paidAt: 'desc' }],
     take: 10000,

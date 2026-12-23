@@ -174,10 +174,8 @@ export async function ensureStudentForLeadInTx(
 
 export async function listStudents(ctx: AuthContext, query: StudentListQuery) {
   const staff = isStudentStaff(ctx);
-  if (!staff) {
-    const own = await prisma.studentProfile.findUnique({ where: { userId: ctx.id }, select: studentListSelect });
-    return { students: own ? [studentView(own)] : [], total: own ? 1 : 0 };
-  }
+  // Danh sách học viên toàn trung tâm chỉ dành cho nhân sự quản lý; học viên xem hồ sơ của mình qua GET /:id.
+  if (!staff) throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền xem danh sách học viên');
   const branchId = assertRequestedBranch(ctx, query.branchId);
   const where: Prisma.StudentProfileWhereInput = {
     ...(query.status ? { status: query.status } : {}),
