@@ -273,7 +273,6 @@ export default function App() {
           <Route path="/erp/payroll" element={<RequireAnyPermission permissions={['payroll.manage', 'payroll.approve', 'payroll.view_own']}><PayrollPage /></RequireAnyPermission>} />
           <Route path="/ai" element={<RequireAnyPermission permissions={['ai.chatbot', 'ai.text_to_sql', 'system.manage']}><AiPage /></RequireAnyPermission>} />
           <Route path="/ai/insights" element={<RequireAnyPermission permissions={['ai.forecast', 'ai.dropout_risk', 'system.manage']}><AiInsightsPanel /></RequireAnyPermission>} />
-          <Route path="/ai/insights" element={<RequireAnyPermission permissions={['ai.forecast', 'ai.dropout_risk', 'system.manage']}><AiInsightsPanel /></RequireAnyPermission>} />
         </Route>
         <Route
           element={
