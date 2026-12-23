@@ -151,12 +151,15 @@ function PortalIndex() {
   const fallback = defaultLandingPath(user) === '/portal' ? '/portal' : '/admin';
   return (
     <div className="space-y-4">
-      <section className="rounded-lg border border-line bg-white p-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted">Mobile Portal</p>
-        <h1 className="mt-1 text-lg font-semibold tracking-tight">Xin chào, {user.fullName}</h1>
-        <p className="mt-1 text-sm text-muted">Khu vực dành cho học viên và giảng viên trên thiết bị di động.</p>
+      <section className="rounded-lg border border-line bg-white p-5 sm:p-6">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted">Cổng học viên</p>
+        <h1 className="mt-1 text-xl font-semibold tracking-tight">Xin chào, {user.fullName}</h1>
+        <p className="mt-1 text-sm text-muted">Theo dõi việc học, học phí và thông báo của bạn tại đây.</p>
       </section>
-      <PortalPlaceholder title="Buổi học hôm nay" description="Thẻ buổi học và nút điểm danh QR sẽ được nối ở lát dọc Học vụ." />
+      <section className="rounded-lg border border-line bg-white p-5 sm:p-6" aria-labelledby="today-class-title">
+        <h2 id="today-class-title" className="text-base font-semibold tracking-tight text-ink">Buổi học hôm nay</h2>
+        <p className="mt-2 text-sm text-muted">Chưa có buổi học nào hôm nay.</p>
+      </section>
       {user.permissions.includes('ticket.view') && <Link to="/portal/support" className="flex min-h-12 items-center justify-between rounded-lg border border-line bg-white px-4 text-sm font-medium text-brand">Hỗ trợ & Thông báo <span aria-hidden="true">→</span></Link>}
       {user.permissions.includes('finance.view') && <Link to="/portal/finance" className="flex min-h-12 items-center justify-between rounded-lg border border-line bg-white px-4 text-sm font-medium text-brand">Học phí & hóa đơn <span aria-hidden="true">→</span></Link>}
       {user.permissions.includes('certificate.view') && <Link to="/portal/certificates" className="flex min-h-12 items-center justify-between rounded-lg border border-line bg-white px-4 text-sm font-medium text-brand">Chứng chỉ hoàn thành <span aria-hidden="true">→</span></Link>}
